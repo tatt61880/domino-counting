@@ -24,8 +24,14 @@
         if (parsed && parsed.counts && typeof parsed.counts === 'object' && !Array.isArray(parsed.counts)) {
           this.data = parsed;
           for (const [count, rows] of Object.entries(this.data.counts)) {
-            if (!/^\d+$/.test(count) || !Array.isArray(rows) || rows.length < 1 || rows.length > 6 ||
-                !rows.every((row) => Number.isInteger(row) && row >= 0 && row < 128)) delete this.data.counts[count];
+            if (
+              !/^\d+$/.test(count) ||
+              !Array.isArray(rows) ||
+              rows.length < 1 ||
+              rows.length > 6 ||
+              !rows.every((row) => Number.isInteger(row) && row >= 0 && row < 128)
+            )
+              delete this.data.counts[count];
           }
         }
       } catch {
@@ -91,9 +97,7 @@
       // The original collection always keeps the original comparison rule.
       // Seed the independent compact collection without changing existing records.
       if (!this.data.compactCounts || typeof this.data.compactCounts !== 'object' || Array.isArray(this.data.compactCounts)) {
-        this.data.compactCounts = Object.fromEntries(
-          Object.entries(this.data.counts).map(([key, rows]) => [key, rows.slice()])
-        );
+        this.data.compactCounts = Object.fromEntries(Object.entries(this.data.counts).map(([key, rows]) => [key, rows.slice()]));
       }
       let changed = false;
       if (prev === undefined || compareBits(prev, current) > 0) {

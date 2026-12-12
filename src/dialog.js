@@ -19,7 +19,10 @@
       close: closeCollectionsDialog,
       togglePagesize: toggleCollectionsPagesize,
       refresh: updateCollectionsDialog,
-      firstPage: () => { page20 = 0; updateCollectionsDialog(); },
+      firstPage: () => {
+        page20 = 0;
+        updateCollectionsDialog();
+      },
     },
   };
 
@@ -114,8 +117,11 @@
 
       const sss = app.savedata.getCollectionState(count, collectionOrder());
       const sameCount = String(count) === app.common.getResult();
-      const sameBoard = sss !== undefined && app.common.states.every((row, y) =>
-        row.reduce((mask, cell, x) => mask + (cell === app.common.stateOn ? 2 ** x : 0), 0) === (sss[y] || 0));
+      const sameBoard =
+        sss !== undefined &&
+        app.common.states.every(
+          (row, y) => row.reduce((mask, cell, x) => mask + (cell === app.common.stateOn ? 2 ** x : 0), 0) === (sss[y] || 0),
+        );
       if (sameBoard) rect.setAttribute('fill', '#dcecff');
       if (sss === undefined) {
         if (pagesize === pagesize20) {
@@ -143,10 +149,7 @@
           states.push(state);
         }
 
-        const gStates = app.common.createStatesG(
-          states,
-          (WIDTH - 14) / app.common.maxX
-        );
+        const gStates = app.common.createStatesG(states, (WIDTH - 14) / app.common.maxX);
         gStates.setAttribute('transform', `translate(7,5)`);
         g.appendChild(gStates);
 

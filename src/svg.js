@@ -28,10 +28,7 @@
     return line;
   };
 
-  svg.createRect = (
-    blockSize,
-    { x, y, width, height, fill, stroke, strokeWidth }
-  ) => {
+  svg.createRect = (blockSize, { x, y, width, height, fill, stroke, strokeWidth }) => {
     const rect = document.createElementNS(SVG_NS, 'rect');
     rect.setAttribute('x', blockSize * x);
     rect.setAttribute('y', blockSize * y);

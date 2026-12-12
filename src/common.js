@@ -139,8 +139,7 @@
           analysis = data;
           resultCount = data.count ?? null;
           if (resultCount !== null && !data.error) colorAnalysis = data;
-          app.elems.result.textContent = data.count === null || data.error
-            ? '計算量の上限に達しました' : `${data.count}通り`;
+          app.elems.result.textContent = data.count === null || data.error ? '計算量の上限に達しました' : `${data.count}通り`;
           if (resultCount !== null) app.savedata.saveCollectionState(resultCount, states);
           document.dispatchEvent(new Event('domino-result'));
         };
@@ -238,8 +237,12 @@
       for (let x = 0; x < maxX; x++) {
         if (states[y][x] === undefined) break;
         const floorColor = invalidCells.has(y * maxX + x)
-          ? ((x + y) % 2 === 0 ? '#c9c9dc' : '#aaaac4')
-          : ((x + y) % 2 === 0 ? floorColorEven : floorColorOdd);
+          ? (x + y) % 2 === 0
+            ? '#c9c9dc'
+            : '#aaaac4'
+          : (x + y) % 2 === 0
+            ? floorColorEven
+            : floorColorOdd;
         const fill = states[y][x] !== stateOn ? emptyColor : floorColor;
         const stroke = states[y][x] !== stateOn ? emptyStroke : floorStroke;
         const rect = svg.createRect(blockSize, {

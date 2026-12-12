@@ -24,7 +24,12 @@
           const id = cells[i];
           const cx = id % width;
           const cy = Math.floor(id / width);
-          for (const [nx, ny] of [[cx - 1, cy], [cx + 1, cy], [cx, cy - 1], [cx, cy + 1]]) {
+          for (const [nx, ny] of [
+            [cx - 1, cy],
+            [cx + 1, cy],
+            [cx, cy - 1],
+            [cx, cy + 1],
+          ]) {
             const next = ny * width + nx;
             if (nx < 0 || nx >= width || ny < 0 || ny >= height || states[ny][nx] !== 1 || seen.has(next)) continue;
             seen.add(next);
@@ -42,10 +47,9 @@
       } else {
         const index = new Map(cells.map((id, i) => [id, i]));
         const bits = cells.map((_, i) => 1n << BigInt(i));
-        const neighbors = cells.map((id) => [
-          id % width + 1 < width ? index.get(id + 1) : undefined,
-          index.get(id + width),
-        ].filter((i) => i !== undefined));
+        const neighbors = cells.map((id) =>
+          [(id % width) + 1 < width ? index.get(id + 1) : undefined, index.get(id + width)].filter((i) => i !== undefined),
+        );
         const memo = new Map();
         function count(mask) {
           if (mask === 0n) return 1n;
