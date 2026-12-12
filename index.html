@@ -24,6 +24,19 @@
 </head>
 
 <body>
+  <svg class="svg-defs" width="0" height="0" aria-hidden="true">
+    <defs>
+      <filter id="button-hover" color-interpolation-filters="sRGB">
+        <fecolormatrix type="matrix" values="0.95 0 0 0 0  0 0.95 0 0 0  0 0 0.95 0 0  0 0 0 1 0" />
+      </filter>
+      <!-- クリック判定は固定したまま、ボタン全体の描画だけを1px下げます。 -->
+      <filter id="button-active-press" color-interpolation-filters="sRGB">
+        <fecolormatrix type="matrix" values="0.9 0 0 0 0  0 0.9 0 0 0  0 0 0.9 0 0  0 0 0 1 0" />
+        <feoffset dy="1" />
+      </filter>
+    </defs>
+  </svg>
+
   <div id="contents">
     <header id="header">
       <div id="top" class="flex">

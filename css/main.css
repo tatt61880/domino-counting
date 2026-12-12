@@ -11,6 +11,11 @@ body {
   background-color: #ccffff;
 }
 
+.svg-defs {
+  position: absolute;
+  pointer-events: none;
+}
+
 #contents {
   display: flex;
   flex-direction: column;
@@ -245,6 +250,11 @@ button {
   grid-column: 1 / -1;
 }
 
+button,
+.button {
+  -webkit-tap-highlight-color: transparent;
+}
+
 button:disabled {
   color: #8593aa;
   cursor: default;
@@ -258,20 +268,22 @@ button:focus-visible {
   outline-offset: 2px;
 }
 
-.button:focus:not(:focus-visible) {
-  outline: none;
-}
-
 @media (hover: hover) {
-  button:enabled:hover {
-    filter: brightness(0.96);
+  button:enabled:hover,
+  .button:hover {
+    filter: url('#button-hover');
   }
 }
 
-button:enabled:active {
-  padding-top: 6px;
-  padding-bottom: 4px;
-  filter: brightness(0.9);
+button:enabled:active,
+button:enabled.pressed,
+.button:active,
+.button.pressed {
+  filter: url('#button-active-press');
+}
+
+.button:focus:not(:focus-visible) {
+  outline: none;
 }
 
 @media (width < 360px) {

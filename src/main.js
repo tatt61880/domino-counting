@@ -27,6 +27,7 @@
 
   function onloadApp() {
     elems.version.textContent = VERSION_TEXT;
+    setupTouchFeedback();
 
     if (new URLSearchParams(location.search).has('backup')) {
       document.getElementById('main-inner').classList.add('backup');
@@ -121,6 +122,30 @@
 
   function stopRepeat() {
     clearInterval(repeatId);
+  }
+
+  // タッチでは :active が指を離すまで反映されない場合がある。
+  function setupTouchFeedback() {
+    let pressed = null;
+
+    function release(event) {
+      if (!pressed || (event.pointerId !== undefined && event.pointerId !== pressed.id)) return;
+      pressed.button.classList.remove('pressed');
+      pressed = null;
+    }
+
+    document.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'mouse' || !event.isPrimary || event.button !== 0) return;
+      const button = event.target.closest('button:enabled, .button');
+      if (!button) return;
+      pressed?.button.classList.remove('pressed');
+      pressed = { id: event.pointerId, button };
+      button.classList.add('pressed');
+    });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      document.addEventListener(type, release, true);
+    }
+    window.addEventListener('blur', release);
   }
 
   function setupButton(button, action, label) {
