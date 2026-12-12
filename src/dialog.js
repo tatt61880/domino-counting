@@ -151,7 +151,7 @@
         g.setAttribute('aria-label', `${count}通りの盤面を開く`);
         gStates.style.pointerEvents = 'none';
         const load = () => {
-          app.editBoard(states);
+          if (!sameBoard) app.editBoard(states);
           closeCollectionsDialog();
         };
         g.addEventListener('click', load);
