@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const VERSION_TEXT = 'v' + '2026.11.04';
+  const VERSION_TEXT = 'v' + '2026.12.12';
 
   const app = window.app;
   const elems = app.elems;
@@ -28,29 +28,19 @@
   function onloadApp() {
     elems.version.textContent = VERSION_TEXT;
 
+    if (new URLSearchParams(location.search).has('backup')) {
+      document.getElementById('main-inner').classList.add('backup');
+      elems.collections.button.addEventListener('click', copySavedataToClipboard);
+      elems.collections.button.textContent = 'バックアップ';
+      elems.collections.button.removeAttribute('aria-haspopup');
+      return;
+    }
+
     if (common.maxX !== common.defaultMaxX || common.maxY !== common.defaultMaxY) {
-      hideElem(elems.collectionButtonDiv);
-      hideElem(elems.notice);
+      elems.collections.button.classList.add('hide');
     }
 
-    function hideElem(elem) {
-      if (!elem) return;
-      elem.classList.add('hide');
-    }
-
-    const queryStrs = location.href.split('?')[1];
-    if (queryStrs !== undefined) {
-      for (const queryStr of queryStrs.split('&')) {
-        if (queryStr === 'backup') {
-          elems.collections.button.addEventListener('click', copySavedataToClipboard);
-          elems.collections.buttonText.innerHTML = 'バックアップ';
-          elems.svg.classList.add('hide');
-          return;
-        }
-      }
-    }
-
-    setupButton(elems.collections.button, app.dialog.collections.show, 'コレクション');
+    elems.collections.button.addEventListener('click', app.dialog.collections.show);
     elems.collections.dialog.addEventListener('click', (event) => {
       if (event.target === elems.collections.dialog) app.dialog.collections.close();
     });
@@ -105,15 +95,17 @@
     document.getElementById('undo').addEventListener('click', undo);
     document.getElementById('redo').addEventListener('click', redo);
     document.getElementById('clear').addEventListener('click', () => {
-      if (common.states.some((row) => row.includes(common.stateOn))) {
-        app.editBoard(common.states.map((row) => row.map(() => common.stateOff)));
-      }
+      app.editBoard(common.states.map((row) => row.map(() => common.stateOff)));
     });
     document.getElementById('share-url').addEventListener('click', copyUrl);
     document.getElementById('copy-image').addEventListener('click', copyImage);
     document.getElementById('save-image').addEventListener('click', saveImage);
-    document.getElementById('help-button').addEventListener('click', () => document.getElementById('help-dialog').showModal());
-    document.getElementById('help-close').addEventListener('click', () => document.getElementById('help-dialog').close());
+    const helpDialog = document.getElementById('help-dialog');
+    document.getElementById('help-button').addEventListener('click', () => {
+      helpDialog.showModal();
+      helpDialog.scrollTop = 0;
+    });
+    document.getElementById('help-close').addEventListener('click', () => helpDialog.close());
     document.addEventListener('keydown', (event) => {
       if (document.querySelector('dialog[open]') || /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
@@ -292,6 +284,7 @@
   }
 
   function update() {
+    document.getElementById('clear').disabled = !common.states.some((row) => row.includes(common.stateOn));
     app.common.updateResult();
     updateSvg();
   }

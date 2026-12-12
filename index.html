@@ -35,7 +35,7 @@
 
     <div id="main">
       <div id="main-inner">
-        <div>
+        <div id="cell-counts">
           <svg class="block-svg">
             <rect x="1" y="1" width="18" height="18" fill="#ffbb88" stroke="#fd7e00" stroke-width="1" />
           </svg>
@@ -52,26 +52,59 @@
         </div>
         <div id="result" role="status" aria-live="polite"></div>
         <div class="tools">
-          <button id="undo" type="button">元に戻す</button>
-          <button id="redo" type="button">やり直す</button>
-          <button id="clear" type="button">全消去</button>
-        </div>
-        <div class="tools">
-          <button id="share-url" type="button">URLコピー</button>
-          <button id="copy-image" type="button">画像コピー</button>
-          <button id="save-image" type="button">画像保存</button>
-          <button id="help-button" type="button">使い方</button>
-        </div>
-
-        <div id="collection-button-div">
-          <svg width="150" height="100">
-            <g id="button-collections" class="button">
-              <rect x="5" y="5" rx="10" ry="10" width="140" height="90" fill="#aaccff" stroke="#0000f8"
-                stroke-width="4" />
-              <text id="button-collections-text" x="75" y="50" dominant-baseline="middle" text-anchor="middle"
-                font-weight="bold" font-size="16px" fill="#0000f8">コレクション</text>
-            </g>
-          </svg>
+          <button id="undo" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 4 3 10l6 6M3 10h11a6 6 0 0 1 6 6v4" />
+            </svg>
+            元に戻す
+          </button>
+          <button id="redo" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m15 4 6 6-6 6m6-6H10a6 6 0 0 0-6 6v4" />
+            </svg>
+            やり直す
+          </button>
+          <button id="clear" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 14 14 3a2 2 0 0 1 3 0l4 4a2 2 0 0 1 0 3L10 21H7l-4-4a2 2 0 0 1 0-3ZM8 9l7 7m-5 5h11" />
+            </svg>
+            全消去
+          </button>
+          <button id="share-url" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m9 15 6-6m-5-2 3-3a5 5 0 0 1 7 7l-3 3m-3 3-3 3a5 5 0 0 1-7-7l3-3" />
+            </svg>
+            URLコピー
+          </button>
+          <button id="copy-image" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="7" y="3" width="14" height="14" rx="2" />
+              <path d="M3 7v12a2 2 0 0 0 2 2h12M7 14l5-5 5 5 2-2 2 2M16 7h.1" />
+            </svg>
+            画像コピー
+          </button>
+          <button id="save-image" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
+            </svg>
+            画像保存
+          </button>
+          <button id="button-collections" type="button" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="3" width="7" height="7" rx="1" />
+              <rect x="3" y="14" width="7" height="7" rx="1" />
+              <rect x="14" y="14" width="7" height="7" rx="1" />
+            </svg>
+            コレクション
+          </button>
+          <button id="help-button" type="button" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9.5" />
+              <path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14m0 3h.1" />
+            </svg>
+            使い方
+          </button>
         </div>
         <span id="notice" role="status"></span>
       </div>
@@ -87,10 +120,7 @@
             <option value="compact">マス数</option>
           </select>
 
-          <svg id="dialog-collections-svg">
-          </svg>
-
-          <br>
+          <svg id="dialog-collections-svg"></svg>
 
           <svg width="450" height="80" viewBox="0 0 450 80" id="button-collections-svg">
             <g id="button-collections-prev" class="button active-hover" transform="translate(85,15)">
@@ -125,20 +155,26 @@
     </dialog>
 
     <dialog id="help-dialog" aria-labelledby="help-title">
-      <h2 id="help-title">使い方</h2>
-      <p>マスをクリック・タップして盤面を作ります。<br>押したまま動かすと、同じ状態で塗れます。</p>
-      <p>選んだマスを1×2のドミノですべて埋める方法の数を数えます。空の盤面は1通りです。</p>
-      <p>敷き詰められない島は灰紫色で表示します。<br>2色のマス数が同じでも、敷き詰められるとは限りません。</p>
-      <p>元に戻す：Ctrl / ⌘ + Z。<br>やり直す：Ctrl / ⌘ + Shift + Z。<br>ドラッグ1回を1操作として戻せます。</p>
-      <p>
-        標準の7×6盤面では、通り数ごとの盤面を自動で記録します。<br>
-        記録は「ビット列順」と「マス数優先」の2種類です。<br>
-        「マス数優先」では、マス数が同じなら外接長方形の面積、面積も同じならビット列順で選びます。<br>
-        コレクションの「登録基準」で表示を切り替えられます。記録は使用しているブラウザーに保存されます。
-      </p>
-      <p>コレクションは← →でページ送り、Homeで先頭へ、Escで閉じられます。現在と同じ通り数は赤、同じ盤面は青い背景になります。</p>
-      <p>URLコピーで盤面を共有できます。画像コピーが使えない場合は画像保存をお使いください。大きく複雑な盤面は計算の上限に達することがあります。</p>
-      <button id="help-close" type="button">閉じる</button>
+      <div class="help-heading">
+        <h2 id="help-title">使い方</h2>
+        <button id="help-close" type="button">閉じる</button>
+      </div>
+      <div class="help-body">
+        <h3>盤面を作る</h3>
+        <p>マスをクリック・タップして塗ります。塗ったマスをもう一度押すと消せます。押したまま動かすと、続けて塗ったり消したりできます。</p>
+        <p>選んだマスを1×2のドミノですべて埋める方法を数えます。空の盤面は1通りです。大きく複雑な盤面では、計算の上限に達することがあります。</p>
+        <p>上下左右につながったマスのまとまりを「島」と呼びます。敷き詰められない島は灰紫色で表示します。2色のマス数が同じでも、敷き詰められるとは限りません。</p>
+        <h3>元に戻す・やり直す</h3>
+        <p>ドラッグ1回を1操作として戻せます。</p>
+        <p>元に戻す：Ctrl / ⌘ + Z<br>やり直す：Ctrl / ⌘ + Shift + Z</p>
+        <h3>コレクション</h3>
+        <p>標準の7×6盤面では、通り数ごとに盤面を自動で記録します。記録は使用中のブラウザーに保存されます。</p>
+        <p>「登録基準」で「ビット列」と「マス数」を切り替えられます。「マス数」ではマスが少ない盤面を優先し、同数なら外接長方形の面積が小さい盤面を選びます。面積も同じならビット列順で選びます。</p>
+        <p>現在と同じ通り数は赤い数字、同じ盤面は青い背景で表示します。記録した盤面を選ぶと、その盤面を開けます。</p>
+        <p>← → でページを切り替えます。Homeで先頭に戻り、Escで閉じます。</p>
+        <h3>盤面を共有する</h3>
+        <p>「URLコピー」で盤面を共有できます。「画像コピー」が使えない場合は「画像保存」をお使いください。</p>
+      </div>
     </dialog>
 
     <footer>

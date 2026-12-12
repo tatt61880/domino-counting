@@ -12,12 +12,10 @@
     numEven: 'num-even',
     svg: 'main-svg',
     result: 'result',
-    collectionButtonDiv: 'collection-button-div',
     notice: 'notice',
 
     collections: {
       button: 'button-collections',
-      buttonText: 'button-collections-text',
       dialog: 'dialog-collections',
       num: 'collections-num',
       dialogSvg: 'dialog-collections-svg',
