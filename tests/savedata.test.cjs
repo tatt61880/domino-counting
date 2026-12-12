@@ -55,3 +55,23 @@ test('corrupted or unavailable storage does not stop editing', () => {
     assert.match(app.elems.notice.textContent, /保存できません/);
   }
 });
+
+test('collection pages skip gaps, merge counts on the same page and respect the selected order', () => {
+  const counts = { 0: [1], 20: [3], 21: [3], 100: [3], 101: [3], 102: [3], 31529: [127, 127, 127, 127, 127, 127] };
+  const compactCounts = { 0: [1], 101: [3], 31529: counts[31529] };
+  const { savedata } = load(JSON.stringify({ counts, compactCounts }));
+  assert.deepEqual(Array.from(savedata.getCollectionPages(20)), [0, 1, 4, 5, 1576]);
+  assert.deepEqual(Array.from(savedata.getCollectionPages(100)), [0, 1, 315]);
+  assert.deepEqual(Array.from(savedata.getCollectionPages(20, 'compact')), [5, 1576]);
+  assert.deepEqual(Array.from(savedata.getCollectionPages(100, 'compact')), [1, 315]);
+});
+
+test('empty collections and zero tilings produce no pages, including legacy data', () => {
+  for (const counts of [{}, { 0: [1] }]) {
+    const { savedata } = load(JSON.stringify({ counts }));
+    assert.deepEqual(Array.from(savedata.getCollectionPages(20)), []);
+    assert.deepEqual(Array.from(savedata.getCollectionPages(100, 'compact')), []);
+  }
+  const { savedata } = load(JSON.stringify({ counts: { 25: [3] } }));
+  assert.deepEqual(Array.from(savedata.getCollectionPages(20, 'compact')), [1]);
+});

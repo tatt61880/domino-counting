@@ -127,11 +127,19 @@
       <div id="dialog-collections-div">
         <div id="collections-top">
           <p id="collections-num"></p>
-          <label for="collection-order">登録基準：</label>
-          <select id="collection-order">
-            <option value="original">ビット列</option>
-            <option value="compact">マス数</option>
-          </select>
+          <div class="collection-options">
+            <label for="collection-order">
+              登録基準：
+              <select id="collection-order">
+                <option value="original">ビット列</option>
+                <option value="compact">マス数</option>
+              </select>
+            </label>
+            <label for="skip-empty-pages">
+              <input id="skip-empty-pages" type="checkbox" checked>
+              空のページを飛ばす
+            </label>
+          </div>
 
           <svg id="dialog-collections-svg"></svg>
 
@@ -184,6 +192,7 @@
         <p>標準の7×6盤面では、通り数ごとに盤面を自動で記録します。記録は使用中のブラウザーに保存されます。</p>
         <p>「登録基準」で「ビット列」と「マス数」を切り替えられます。「マス数」ではマスが少ない盤面を優先し、同数なら外接長方形の面積が小さい盤面を選びます。面積も同じならビット列順で選びます。</p>
         <p>現在と同じ通り数は赤い数字、同じ盤面は青い背景で表示します。記録した盤面を選ぶと、その盤面を開けます。</p>
+        <p>「空のページを飛ばす」がオンのときは、記録のあるページだけを順に表示します。</p>
         <p>← → でページを切り替えます。Homeで先頭に戻り、Escで閉じます。</p>
         <h3>盤面を共有する</h3>
         <p>「URLコピー」で盤面を共有できます。「画像コピー」が使えない場合は「画像保存」をお使いください。</p>

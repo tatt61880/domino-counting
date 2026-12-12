@@ -14,34 +14,34 @@
   const dialog = {
     collections: {
       show: showCollectionsDialog,
-      prevPage: gotoPrevCollectionsPage,
-      nextPage: gotoNextCollectionsPage,
+      prevPage: () => goToPage(prevPage),
+      nextPage: () => goToPage(nextPage),
       close: closeCollectionsDialog,
       togglePagesize: toggleCollectionsPagesize,
       refresh: updateCollectionsDialog,
-      firstPage: () => {
-        page20 = 0;
-        updateCollectionsDialog();
-      },
+      firstPage: () => goToPage(0),
     },
   };
 
   // --------------------------------------------------------------------------
 
-  let page20 = 0;
-  const collectionOrder = () => document.getElementById('collection-order').value;
-  const pagesize20 = Symbol('pagesize20');
-  const pagesize100 = Symbol('pagesize100');
+  const pagesize20 = 20;
+  const pagesize100 = 100;
   let pagesize = pagesize20;
+  let page = 0;
+  let prevPage;
+  let nextPage;
+
+  function goToPage(target) {
+    if (target === undefined) return;
+    page = target;
+    updateCollectionsDialog();
+  }
 
   function toggleCollectionsPagesize() {
-    if (pagesize === pagesize20) {
-      pagesize = pagesize100;
-    } else {
-      pagesize = pagesize20;
-      page20 = Math.floor(page20 / 5) * 5;
-    }
-    updateCollectionsDialog();
+    const firstIndex = page * pagesize;
+    pagesize = pagesize === pagesize20 ? pagesize100 : pagesize20;
+    goToPage(Math.floor(firstIndex / pagesize));
   }
 
   function showCollectionsDialog() {
@@ -50,38 +50,30 @@
     elems.collections.close.focus();
   }
 
-  function gotoPrevCollectionsPage() {
-    if (!elems.collections.prev.classList.contains('hide')) {
-      page20 -= pagesize === pagesize20 ? 1 : 5;
-      updateCollectionsDialog();
-    }
-  }
-
-  function gotoNextCollectionsPage() {
-    if (!elems.collections.next.classList.contains('hide')) {
-      page20 += pagesize === pagesize20 ? 1 : 5;
-      updateCollectionsDialog();
-    }
-  }
-
   function updateCollectionsDialog() {
     window.getSelection().removeAllRanges();
-    const num = app.savedata.getCollectionNum(collectionOrder());
+    const order = document.getElementById('collection-order').value;
+    const num = app.savedata.getCollectionNum(order);
     elems.collections.num.innerText = `コレクション数: ${num}`;
 
-    elems.collections.dialogSvg.innerHTML = '';
-    const page = pagesize === pagesize20 ? page20 : Math.floor(page20 / 5);
-
-    if (page === 0) {
-      elems.collections.prev.classList.add('hide');
+    if (document.getElementById('skip-empty-pages').checked) {
+      const pages = app.savedata.getCollectionPages(pagesize, order);
+      // 現在のページが空なら次の登録ページへ、次がなければ最後の登録ページへ移る。
+      const index = pages.findIndex((p) => p >= page);
+      const current = index === -1 ? pages.length - 1 : index;
+      page = pages[current] ?? 0;
+      prevPage = pages[current - 1];
+      nextPage = pages[current + 1];
     } else {
-      elems.collections.prev.classList.remove('hide');
+      prevPage = page > 0 ? page - 1 : undefined;
+      nextPage = page + 1;
     }
+    elems.collections.prev.classList.toggle('hide', prevPage === undefined);
+    elems.collections.next.classList.toggle('hide', nextPage === undefined);
 
+    elems.collections.dialogSvg.innerHTML = '';
     const COLS = pagesize === pagesize20 ? 5 : 10;
-    const ROWS = pagesize === pagesize20 ? 4 : 10;
-    const NUM_PER_PAGE = COLS * ROWS;
-
+    const ROWS = pagesize / COLS;
     const HEIGHT = pagesize === pagesize20 ? 90 : 36;
     const WIDTH = pagesize === pagesize20 ? 90 : 45;
 
@@ -89,7 +81,7 @@
     elems.collections.dialogSvg.setAttribute('height', HEIGHT * ROWS);
     elems.collections.dialogSvg.setAttribute('viewBox', `0 0 ${WIDTH * COLS} ${HEIGHT * ROWS}`);
 
-    for (let i = page * NUM_PER_PAGE; i < (page + 1) * NUM_PER_PAGE; i++) {
+    for (let i = page * pagesize; i < (page + 1) * pagesize; i++) {
       const count = i + 1;
       addCell(count, i);
     }
@@ -99,7 +91,7 @@
       elems.collections.dialogSvg.appendChild(g);
 
       const x = (i % COLS) * WIDTH;
-      const y = Math.floor((i % NUM_PER_PAGE) / COLS) * HEIGHT;
+      const y = Math.floor((i % pagesize) / COLS) * HEIGHT;
       g.setAttribute('transform', `translate(${x},${y})`);
 
       const rect = app.svg.createRect(1, {
@@ -115,7 +107,7 @@
       rect.setAttribute('ry', '5');
       g.appendChild(rect);
 
-      const sss = app.savedata.getCollectionState(count, collectionOrder());
+      const sss = app.savedata.getCollectionState(count, order);
       const sameCount = String(count) === app.common.getResult();
       const sameBoard =
         sss !== undefined &&

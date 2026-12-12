@@ -79,12 +79,26 @@
       return JSON.stringify(this.data);
     }
 
+    #getCollection(order) {
+      return order === 'compact' ? this.data.compactCounts || this.data.counts : this.data.counts;
+    }
+
     getCollectionNum(order = 'original') {
-      return Object.keys(order === 'compact' ? this.data.compactCounts || this.data.counts : this.data.counts).length;
+      return Object.keys(this.#getCollection(order)).length;
     }
 
     getCollectionState(count, order = 'original') {
-      return (order === 'compact' ? this.data.compactCounts || this.data.counts : this.data.counts)[count];
+      return this.#getCollection(order)[count];
+    }
+
+    getCollectionPages(pageSize, order = 'original') {
+      const pages = new Set();
+      for (const key of Object.keys(this.#getCollection(order))) {
+        const count = Number(key);
+        // 一覧は1通りから始まるので、0通りはページの判定に含めない。
+        if (Number.isSafeInteger(count) && count > 0) pages.add(Math.floor((count - 1) / pageSize));
+      }
+      return [...pages].sort((a, b) => a - b);
     }
 
     saveCollectionState(count, states) {

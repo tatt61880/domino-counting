@@ -64,6 +64,7 @@
     }
     elems.collections.dialog.addEventListener('close', stopRepeat);
     document.getElementById('collection-order').addEventListener('change', app.dialog.collections.refresh);
+    document.getElementById('skip-empty-pages').addEventListener('change', app.dialog.collections.refresh);
     document.addEventListener('keydown', (event) => {
       if (!elems.collections.dialog.open || event.target.tagName === 'SELECT') return;
       if (event.key === 'ArrowLeft') app.dialog.collections.prevPage();
@@ -92,7 +93,10 @@
       finishStroke();
       stopRepeat();
     });
-    document.addEventListener('domino-result', updateSvg);
+    document.addEventListener('domino-result', () => {
+      updateSvg();
+      if (elems.collections.dialog.open) app.dialog.collections.refresh();
+    });
     document.getElementById('undo').addEventListener('click', undo);
     document.getElementById('redo').addEventListener('click', redo);
     document.getElementById('clear').addEventListener('click', () => {
