@@ -125,7 +125,7 @@
       if (sameBoard) rect.setAttribute('fill', '#dcecff');
       if (sss === undefined) {
         if (pagesize === pagesize20) {
-          const titleColor = '#ff3333';
+          const titleColor = '#dd6b00';
           const text = app.svg.createText(1, {
             x: WIDTH / 2,
             y: HEIGHT / 2,
@@ -135,7 +135,7 @@
           text.setAttribute('font-size', '32px');
           g.appendChild(text);
         }
-        rect.setAttribute('fill', '#ffeeee');
+        rect.setAttribute('fill', '#fff0dd');
       } else {
         const states = [];
         for (let ss of sss) {
