@@ -329,16 +329,24 @@
     elems.svg.appendChild(g);
   }
 
-  function copySavedataToClipboard() {
+  async function copySavedataToClipboard() {
+    const manual = document.getElementById('manual-backup');
+    manual.hidden = true;
+    if (!app.savedata.reload()) {
+      alert('記録を読み込めなかったため、バックアップを中止しました。');
+      return;
+    }
     const text = app.savedata.getSavedataString();
     const num = app.savedata.getCollectionNum();
-    navigator.clipboard.writeText(text).then(
-      () => {
-        alert(`【「コレクション数: ${num}」の全データをクリップボードにコピーしました】\n${text}`);
-      },
-      () => {
-        alert('クリップボードへのコピーに失敗しました。');
-      },
-    );
+    try {
+      await navigator.clipboard.writeText(text);
+      alert(`コレクションの全データをクリップボードにコピーしました。\nコレクション数: ${num}`);
+    } catch {
+      const field = document.getElementById('backup-data');
+      field.value = text;
+      manual.hidden = false;
+      field.focus();
+      field.select();
+    }
   }
 })();

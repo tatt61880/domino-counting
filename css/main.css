@@ -269,8 +269,15 @@ button {
 }
 
 #button-collections.hide + #help-button,
-.backup #button-collections {
+.backup #button-collections,
+#manual-backup {
   grid-column: 1 / -1;
+}
+
+#backup-data {
+  box-sizing: border-box;
+  width: 100%;
+  font-size: 1rem;
 }
 
 button,
