@@ -65,7 +65,10 @@
         const memo = new Map();
         function count(mask) {
           if (mask === 0n) return 1n;
-          if (memo.has(mask)) return memo.get(mask);
+          // 大きな島では下位ビットが同じ状態が多く、BigInt のままだと一部の環境で Map の検索が遅くなる。
+          const key = cells.length > 64 ? mask.toString(16) : mask;
+          const cached = memo.get(key);
+          if (cached !== undefined) return cached;
           if (--remaining < 0) throw new Error('limit');
           let i = 0;
           while ((mask & bits[i]) === 0n) i++;
@@ -73,7 +76,7 @@
           for (const j of neighbors[i]) {
             if (mask & bits[j]) result += count(mask ^ bits[i] ^ bits[j]);
           }
-          memo.set(mask, result);
+          memo.set(key, result);
           return result;
         }
         try {

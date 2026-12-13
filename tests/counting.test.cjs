@@ -50,6 +50,13 @@ test('wide and tall strips have the same count under a small budget', () => {
   }
 });
 
+test('memoization distinguishes large masks with identical low bits', () => {
+  for (const [w, h] of [[30, 10], [10, 30]]) {
+    const board = Array.from({ length: h }, () => Array(w).fill(1));
+    assert.equal(analyze(board).count, '336575314603876110364700686838155709');
+  }
+});
+
 test('each island uses its own short side and preserves the original cell IDs', () => {
   const board = Array.from({ length: 30 }, (_, y) =>
     Array.from({ length: 30 }, (_, x) => Number((y < 2 && x >= 3) || (y >= 3 && (x === 8 || x === 9)))),
