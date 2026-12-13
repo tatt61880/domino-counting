@@ -51,12 +51,30 @@
       [elems.collections.prev, app.dialog.collections.prevPage, '前のページ'],
       [elems.collections.next, app.dialog.collections.nextPage, '次のページ'],
     ]) {
-      setupButton(button, action, label);
+      let repeated = false;
+      const isInside = (event) => button.contains(document.elementFromPoint(event.clientX, event.clientY));
+      setupButton(
+        button,
+        (event) => {
+          // 長押し後のクリックだけを抑止し、キー操作や支援技術からの操作は受け付ける。
+          if (event?.detail && (repeated || !isInside(event))) return;
+          action();
+        },
+        label,
+      );
       button.addEventListener('pointerdown', (event) => {
-        if (event.button !== 0) return;
+        if (event.button !== 0 || !event.isPrimary) return;
+        repeated = false;
         button.setPointerCapture(event.pointerId);
-        clearInterval(repeatId);
-        repeatId = setInterval(action, 300);
+        stopRepeat();
+        repeatId = setInterval(() => {
+          repeated = true;
+          action();
+          if (button.classList.contains('hide')) stopRepeat();
+        }, 300);
+      });
+      button.addEventListener('pointermove', (event) => {
+        if (button.hasPointerCapture(event.pointerId) && !isInside(event)) stopRepeat();
       });
       button.addEventListener('pointerup', stopRepeat);
       button.addEventListener('pointercancel', stopRepeat);
