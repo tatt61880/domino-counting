@@ -287,7 +287,8 @@
   }
 
   async function imageBlob() {
-    const clone = elems.svg.cloneNode(true);
+    const clone = elems.svg.cloneNode(false);
+    clone.appendChild(common.createImageG());
     clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
     const url = URL.createObjectURL(
       new Blob([new XMLSerializer().serializeToString(clone)], {

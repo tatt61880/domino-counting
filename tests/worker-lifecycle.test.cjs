@@ -48,7 +48,11 @@ test('rapid updates launch only the latest board', () => {
 });
 
 function cellFills(common, states = common.states) {
-  return common.createStatesG(states, common.blockSize).children
+  return fills(common.createStatesG(states, common.blockSize));
+}
+
+function fills(group) {
+  return group.children
     .filter((element) => element.type === 'rect' && element.width === 1 && element.height === 1)
     .map((element) => element.fill);
 }
@@ -71,11 +75,13 @@ test('island colors remain until the latest calculation completes, while edits a
   assert.equal(common.getAnalysis(), null);
   const pending = ['#c9c9dc', '#aaaac4', 'none', '#ffaa88'];
   assert.deepEqual(cellFills(common).slice(0, 4), pending, 'keep colors during debounce');
+  assert.deepEqual(fills(common.createImageG()).slice(0, 4), ['#ffbb88', '#ffaa88', 'none', '#ffaa88']);
   runStart();
   assert.deepEqual(cellFills(common).slice(0, 4), pending, 'keep colors while worker runs');
   complete(workers[1]);
   assert.deepEqual(cellFills(common).slice(0, 4), ['#ffbb88', '#ffaa88', 'none', '#aaaac4']);
   assert.equal(common.getResult(), '0');
+  assert.deepEqual(fills(common.createImageG()), cellFills(common), 'export uses confirmed colors');
 
   const collectionStates = common.states.map((row) => row.slice());
   assert.equal(cellFills(common, collectionStates)[3], '#ffaa88', 'main board colors do not leak to collection thumbnails');
@@ -114,6 +120,7 @@ test('failed and limited calculations retain colors until a later successful res
       ? { id: current.message.id, error: true }
       : { id: current.message.id, count: null, islands: [{ cells: [0, 1], count: null }] } });
     assert.equal(cellFills(common)[0], '#c9c9dc', failure);
+    assert.equal(fills(common.createImageG())[0], '#ffbb88', failure);
     common.updateResult(); runStart(); complete(workers[2]);
     assert.deepEqual(cellFills(common).slice(0, 2), ['#ffbb88', '#ffaa88']);
   }

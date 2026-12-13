@@ -170,8 +170,11 @@
   common.getResult = () => resultCount;
   common.getAnalysis = () => analysis;
 
+  // 画像には現在の盤面で確定した判定だけを使い、未確定のマスは通常色で描く。
+  common.createImageG = () => createStatesG(states, blockSize, resultCount === null ? null : analysis);
+
   // 盤面図形を作成
-  function createStatesG(states, blockSize) {
+  function createStatesG(states, blockSize, colors = states === common.states ? colorAnalysis : null) {
     const g = svg.createG();
     const lineColor = '#888888';
 
@@ -181,10 +184,8 @@
     const floorColorEven = '#ffbb88';
     const floorColorOdd = '#ffaa88';
     const invalidCells = new Set();
-    if (states === common.states && colorAnalysis?.islands) {
-      for (const island of colorAnalysis.islands) {
-        if (island.count === '0') island.cells.forEach((id) => invalidCells.add(id));
-      }
+    for (const island of colors?.islands ?? []) {
+      if (island.count === '0') island.cells.forEach((id) => invalidCells.add(id));
     }
     const floorStroke = '#fd7e00';
 
