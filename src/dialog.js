@@ -71,6 +71,7 @@
     elems.collections.prev.classList.toggle('hide', prevPage === undefined);
     elems.collections.next.classList.toggle('hide', nextPage === undefined);
 
+    const focusedId = elems.collections.dialogSvg.contains(document.activeElement) ? document.activeElement.id : null;
     elems.collections.dialogSvg.innerHTML = '';
     const COLS = pagesize === pagesize20 ? 5 : 10;
     const ROWS = pagesize / COLS;
@@ -85,6 +86,9 @@
       const count = i + 1;
       addCell(count, i);
     }
+
+    // 別タブの保存で一覧を描き直しても、操作中の通り数にフォーカスを残す。
+    if (focusedId) (document.getElementById(focusedId) ?? elems.collections.close).focus({ preventScroll: true });
 
     function addCell(count, i) {
       const g = svg.createG();
@@ -139,6 +143,7 @@
         gStates.setAttribute('transform', `translate(7,5)`);
         g.appendChild(gStates);
 
+        g.id = `collection-${count}`;
         g.classList.add('button');
         g.setAttribute('role', 'button');
         g.setAttribute('tabindex', '0');

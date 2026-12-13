@@ -45,20 +45,105 @@
     return { counts, compactCounts };
   }
 
+  function compareCompact(a, b) {
+    function score(rows) {
+      let cells = 0;
+      let minX = 7;
+      let maxX = -1;
+      let minY = 6;
+      let maxY = -1;
+      rows.forEach((row, y) => {
+        for (let x = 0; x < 7; x++) {
+          if (!(row & (1 << x))) continue;
+          cells++;
+          minX = Math.min(minX, x);
+          maxX = Math.max(maxX, x);
+          minY = Math.min(minY, y);
+          maxY = Math.max(maxY, y);
+        }
+      });
+      return [cells, cells ? (maxX - minX + 1) * (maxY - minY + 1) : 0];
+    }
+    const sa = score(a);
+    const sb = score(b);
+    for (let i = 0; i < sa.length; i++) {
+      if (sa[i] !== sb[i]) return sa[i] - sb[i];
+    }
+    return compareBits(a, b);
+  }
+
+  function compareBits(a, b) {
+    if (a.length < b.length) return -1;
+    if (a.length > b.length) return 1;
+
+    for (let i = a.length - 1; i >= 0; i--) {
+      if (a[i] < b[i]) return -1;
+      if (a[i] > b[i]) return 1;
+    }
+    return 0;
+  }
+
+  function updateRecord(records, count, rows, compare) {
+    if (records[count] !== undefined && compare(records[count], rows) <= 0) return false;
+    records[count] = rows;
+    return true;
+  }
+
   class Savedata {
+    data = { counts: {}, compactCounts: {} };
+    #pending = null;
+
     constructor() {
+      this.reload();
+      window.addEventListener('storage', (event) => {
+        if (event.key !== LOCAL_STORAGE_KEY && event.key !== null) return;
+        if (this.reload() && elems.collections.dialog.open) app.dialog.collections.refresh();
+      });
+    }
+
+    // 別のタブの最新データに、このタブでまだ保存できていない変更だけを反映する。
+    #mergePending() {
+      const data = readSavedata();
+      if (this.#pending) {
+        for (const [count, rows] of Object.entries(this.#pending.counts)) {
+          updateRecord(data.counts, count, rows, compareBits);
+        }
+        for (const [count, rows] of Object.entries(this.#pending.compactCounts)) {
+          updateRecord(data.compactCounts, count, rows, compareCompact);
+        }
+      }
+      this.data = data;
+    }
+
+    reload() {
       try {
-        this.data = readSavedata();
+        this.#mergePending();
+        if (!this.#pending) elems.saveWarning.textContent = '';
+        return true;
       } catch {
-        this.data = { counts: {}, compactCounts: {} };
+        if (!this.#pending) elems.saveWarning.textContent = '記録を読み込めませんでした。';
+        return false;
       }
     }
 
-    #save() {
+    async #save() {
+      if (!this.#pending) return;
+      const write = () => {
+        if (!this.#pending) return;
+        this.#mergePending();
+        localStorage.setItem(LOCAL_STORAGE_KEY, this.getSavedataString());
+        this.#pending = null;
+        elems.saveWarning.textContent = '';
+      };
       try {
-        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(this.data));
+        // 読み直しから書き込みまでをタブ間で直列化する。
+        if (window.navigator?.locks) {
+          await window.navigator.locks.request(LOCAL_STORAGE_KEY, write);
+        } else {
+          write();
+        }
       } catch {
-        elems.notice.textContent = '保存できませんでした。この画面を閉じると今回の記録は失われます';
+        elems.saveWarning.textContent = '記録を保存できません。画面を閉じると未保存の記録は失われます。';
       }
     }
 
@@ -120,59 +205,20 @@
       if (app.common.maxX !== app.common.defaultMaxX) return;
       if (app.common.maxY !== app.common.defaultMaxY) return;
 
-      elems.notice.innerHTML = '<br>';
       const prev = this.data.counts[count];
       const current = this.#statesToArray(states);
-      let changed = false;
-      if (prev === undefined || compareBits(prev, current) > 0) {
-        if (String(count) !== '0') elems.notice.innerHTML = prev === undefined ? 'New!<br>' : 'Update!<br>';
-        this.data.counts[count] = current.slice();
-        changed = true;
-      }
-      const compactPrev = this.data.compactCounts[count];
-      if (compactPrev === undefined || comp(compactPrev, current) > 0) {
-        this.data.compactCounts[count] = current.slice();
-        changed = true;
-      }
-      if (changed) this.#save();
+      const original = updateRecord(this.data.counts, count, current, compareBits);
+      const compact = updateRecord(this.data.compactCounts, count, current, compareCompact);
+      elems.notice.textContent = '';
+      if (original && String(count) !== '0') elems.notice.textContent = prev === undefined ? 'New!' : 'Update!';
 
-      function comp(a, b) {
-        function score(rows) {
-          let cells = 0;
-          let minX = 7;
-          let maxX = -1;
-          let minY = 6;
-          let maxY = -1;
-          rows.forEach((row, y) => {
-            for (let x = 0; x < 7; x++) {
-              if (!(row & (1 << x))) continue;
-              cells++;
-              minX = Math.min(minX, x);
-              maxX = Math.max(maxX, x);
-              minY = Math.min(minY, y);
-              maxY = Math.max(maxY, y);
-            }
-          });
-          return [cells, cells ? (maxX - minX + 1) * (maxY - minY + 1) : 0];
-        }
-        const sa = score(a);
-        const sb = score(b);
-        for (let i = 0; i < sa.length; i++) {
-          if (sa[i] !== sb[i]) return sa[i] - sb[i];
-        }
-        return compareBits(a, b);
+      if (original || compact) {
+        this.#pending ??= { counts: {}, compactCounts: {} };
+        if (original) this.#pending.counts[count] = current;
+        if (compact) this.#pending.compactCounts[count] = current;
       }
-
-      function compareBits(a, b) {
-        if (a.length < b.length) return -1;
-        if (a.length > b.length) return 1;
-
-        for (let i = a.length - 1; i >= 0; i--) {
-          if (a[i] < b[i]) return -1;
-          if (a[i] > b[i]) return 1;
-        }
-        return 0;
-      }
+      // 同じ盤面でも、前回保存に失敗した記録があれば再試行する。
+      this.#save();
     }
   }
 

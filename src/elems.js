@@ -12,7 +12,8 @@
     numEven: 'num-even',
     svg: 'main-svg',
     result: 'result',
-    notice: 'notice',
+    notice: 'action-notice',
+    saveWarning: 'save-warning',
 
     collections: {
       button: 'button-collections',
