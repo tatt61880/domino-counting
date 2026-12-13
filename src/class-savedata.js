@@ -11,31 +11,46 @@
 
   const stateOff = 0;
 
+  // 7×6 では最大21枚。先頭の空きマスに置ける向きは各手で高々2通り。
+  const maxCount = 2 ** 21;
+
+  function isCollection(value) {
+    return value !== null && typeof value === 'object' && !Array.isArray(value);
+  }
+
+  function readCollection(records, fallback = {}) {
+    if (!isCollection(records)) return { ...fallback };
+    const result = {};
+    for (const [key, rows] of Object.entries(records)) {
+      if (!/^(0|[1-9]\d*)$/.test(key) || Number(key) > maxCount) continue;
+      if (
+        Array.isArray(rows) &&
+        rows.length >= 1 &&
+        rows.length <= 6 &&
+        rows.every((row) => Number.isInteger(row) && row >= 0 && row < 128)
+      ) {
+        result[key] = rows;
+      } else if (fallback[key] !== undefined) {
+        result[key] = fallback[key];
+      }
+    }
+    return result;
+  }
+
+  function readSavedata() {
+    const parsed = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY));
+    const counts = readCollection(parsed?.counts);
+    // 旧形式にはマス数基準の記録がないので、ビット列基準の記録を初期値にする。
+    const compactCounts = readCollection(parsed?.compactCounts, counts);
+    return { counts, compactCounts };
+  }
+
   class Savedata {
     constructor() {
-      this.data = null;
-      this.#load();
-    }
-
-    #load() {
-      this.data = { counts: {} };
       try {
-        const parsed = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY));
-        if (parsed && parsed.counts && typeof parsed.counts === 'object' && !Array.isArray(parsed.counts)) {
-          this.data = parsed;
-          for (const [count, rows] of Object.entries(this.data.counts)) {
-            if (
-              !/^\d+$/.test(count) ||
-              !Array.isArray(rows) ||
-              rows.length < 1 ||
-              rows.length > 6 ||
-              !rows.every((row) => Number.isInteger(row) && row >= 0 && row < 128)
-            )
-              delete this.data.counts[count];
-          }
-        }
+        this.data = readSavedata();
       } catch {
-        // Keep the application usable when storage is unavailable or damaged.
+        this.data = { counts: {}, compactCounts: {} };
       }
     }
 
@@ -80,11 +95,11 @@
     }
 
     #getCollection(order) {
-      return order === 'compact' ? this.data.compactCounts || this.data.counts : this.data.counts;
+      return order === 'compact' ? this.data.compactCounts : this.data.counts;
     }
 
     getCollectionNum(order = 'original') {
-      return Object.keys(this.#getCollection(order)).length;
+      return Object.keys(this.#getCollection(order)).filter((key) => key !== '0').length;
     }
 
     getCollectionState(count, order = 'original') {
@@ -108,11 +123,6 @@
       elems.notice.innerHTML = '<br>';
       const prev = this.data.counts[count];
       const current = this.#statesToArray(states);
-      // The original collection always keeps the original comparison rule.
-      // Seed the independent compact collection without changing existing records.
-      if (!this.data.compactCounts || typeof this.data.compactCounts !== 'object' || Array.isArray(this.data.compactCounts)) {
-        this.data.compactCounts = Object.fromEntries(Object.entries(this.data.counts).map(([key, rows]) => [key, rows.slice()]));
-      }
       let changed = false;
       if (prev === undefined || compareBits(prev, current) > 0) {
         if (String(count) !== '0') elems.notice.innerHTML = prev === undefined ? 'New!<br>' : 'Update!<br>';

@@ -75,3 +75,27 @@ test('empty collections and zero tilings produce no pages, including legacy data
   const { savedata } = load(JSON.stringify({ counts: { 25: [3] } }));
   assert.deepEqual(Array.from(savedata.getCollectionPages(20, 'compact')), [1]);
 });
+
+test('both collections reject damaged boards and keys without losing valid records', () => {
+  const invalid = {
+    '01': [3], '-1': [3], '9007199254740991': [3], 4: null, 5: [], 6: [128], 7: [-1],
+    8: [0.5], 9: ['3'], 10: [1, 2, 3, 4, 5, 6, 7], 11: {},
+  };
+  const counts = { ...invalid, 1: [0], 2: [3, 3] };
+  const compactCounts = { ...invalid, 1: null, 2: [0, 3, 3] };
+  const { savedata } = load(JSON.stringify({ counts, compactCounts }));
+  assert.deepEqual(JSON.parse(savedata.getSavedataString()), {
+    counts: { 1: [0], 2: [3, 3] }, compactCounts: { 1: [0], 2: [0, 3, 3] },
+  });
+  for (const invalidCollection of [null, [], 'broken']) {
+    const app = load(JSON.stringify({ counts, compactCounts: invalidCollection }));
+    assert.deepEqual(Array.from(app.savedata.getCollectionState('2', 'compact')), [3, 3]);
+  }
+});
+
+test('zero tilings are retained but never included in the displayed totals', () => {
+  const { savedata } = load(JSON.stringify({ counts: { 0: [1], 1: [0] }, compactCounts: { 0: [1] } }));
+  assert.equal(savedata.getCollectionNum(), 1);
+  assert.equal(savedata.getCollectionNum('compact'), 0);
+  for (const order of ['original', 'compact']) assert.deepEqual(Array.from(savedata.getCollectionState(0, order)), [1]);
+});

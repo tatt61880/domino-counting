@@ -129,17 +129,11 @@
         }
         rect.setAttribute('fill', '#fff0dd');
       } else {
-        const states = [];
-        for (let ss of sss) {
+        const states = sss.map((row) => {
           const state = [];
-          while (ss) {
-            const v = ss & 1;
-            ss -= v;
-            ss /= 2;
-            state.push(v);
-          }
-          states.push(state);
-        }
+          for (let bits = row; bits > 0 && state.length < app.common.maxX; bits >>= 1) state.push(bits & 1);
+          return state;
+        });
 
         const gStates = app.common.createStatesG(states, (WIDTH - 14) / app.common.maxX);
         gStates.setAttribute('transform', `translate(7,5)`);
