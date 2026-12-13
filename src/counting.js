@@ -41,13 +41,25 @@
     }
     for (const island of islands) {
       const cells = island.cells.sort((a, b) => a - b);
-      const even = cells.filter((id) => ((id % width) + Math.floor(id / width)) % 2 === 0).length;
+      let even = 0;
+      let minX = width;
+      let maxX = -1;
+      for (const id of cells) {
+        const x = id % width;
+        if ((x + Math.floor(id / width)) % 2 === 0) even++;
+        minX = Math.min(minX, x);
+        maxX = Math.max(maxX, x);
+      }
       if (even * 2 !== cells.length) {
         island.count = '0';
       } else {
-        const index = new Map(cells.map((id, i) => [id, i]));
-        const bits = cells.map((_, i) => 1n << BigInt(i));
-        const neighbors = cells.map((id) =>
+        // 横長の島は列ごとに走査して、未確定の境界を短くする。表示用の cells は行順のまま。
+        const spanY = Math.floor(cells[cells.length - 1] / width) - Math.floor(cells[0] / width);
+        const order = maxX - minX > spanY ? [...cells].sort((a, b) => (a % width) - (b % width) || a - b) : cells;
+        const index = new Map(order.map((id, i) => [id, i]));
+        const bits = order.map((_, i) => 1n << BigInt(i));
+        // 行順でも列順でも、最初の未配置マスの候補は右と下だけ。
+        const neighbors = order.map((id) =>
           [(id % width) + 1 < width ? index.get(id + 1) : undefined, index.get(id + width)].filter((i) => i !== undefined),
         );
         const memo = new Map();

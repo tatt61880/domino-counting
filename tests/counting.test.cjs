@@ -41,6 +41,26 @@ test('full standard board and exact integers above Number.MAX_SAFE_INTEGER', () 
   assert.equal(result.count, (2n ** 100n).toString());
 });
 
+test('wide and tall strips have the same count under a small budget', () => {
+  for (const [w, h] of [[30, 2], [2, 30]]) {
+    const board = Array.from({ length: h }, () => Array(w).fill(1));
+    const result = analyze(board, 200);
+    assert.equal(result.count, '1346269');
+    assert.deepEqual(result.islands[0].cells, Array.from({ length: 60 }, (_, i) => i));
+  }
+});
+
+test('each island uses its own short side and preserves the original cell IDs', () => {
+  const board = Array.from({ length: 30 }, (_, y) =>
+    Array.from({ length: 30 }, (_, x) => Number((y < 2 && x >= 3) || (y >= 3 && (x === 8 || x === 9)))),
+  );
+  const result = analyze(board, 300);
+  assert.equal(result.count, (317811n ** 2n).toString());
+  assert.deepEqual(result.islands.map((island) => island.count), ['317811', '317811']);
+  assert.deepEqual(result.islands[0].cells, Array.from({ length: 54 }, (_, i) => i + (i < 27 ? 3 : 6)));
+  assert.deepEqual(result.islands[1].cells, Array.from({ length: 54 }, (_, i) => 98 + 30 * Math.floor(i / 2) + i % 2));
+});
+
 test('impossible islands and calculation limits are distinguished', () => {
   const result = analyze([[1, 0, 1]]);
   assert.equal(result.count, '0');
