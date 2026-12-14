@@ -88,8 +88,8 @@
       if (elems.highlightIslands.checked) updateSvg();
       if (elems.collections.dialog.open) app.dialog.collections.refresh();
     });
-    document.getElementById('undo').addEventListener('click', undo);
-    document.getElementById('redo').addEventListener('click', redo);
+    setupRepeatButton(document.getElementById('undo'), undo);
+    setupRepeatButton(document.getElementById('redo'), redo);
     document.getElementById('clear').addEventListener('click', () => {
       app.editBoard(common.states.map((row) => row.map(() => common.stateOff)));
     });
@@ -125,7 +125,8 @@
     let repeated = false;
     const isInside = (event) => button.contains(document.elementFromPoint(event.clientX, event.clientY));
     const isCurrent = (event) => repeat?.button === button && repeat.pointerId === event.pointerId;
-    const unavailable = () => button.classList.contains('hide');
+    const dialog = button.closest('dialog');
+    const unavailable = () => button.disabled || button.classList.contains('hide') || document.querySelector('dialog[open]') !== dialog;
 
     setupButton(
       button,
@@ -186,10 +187,12 @@
   }
 
   function setupButton(button, action, label) {
+    button.addEventListener('click', action);
+    // 通常のbutton要素ではブラウザがEnterとSpaceをクリックに変換する。
+    if (button instanceof HTMLButtonElement) return;
     button.setAttribute('role', 'button');
     button.setAttribute('tabindex', '0');
     button.setAttribute('aria-label', label);
-    button.addEventListener('click', action);
     button.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();

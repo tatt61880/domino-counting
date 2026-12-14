@@ -355,18 +355,25 @@ button:enabled.pressed,
   display: none;
 }
 
-/* SVG内のボタンから指がずれても、ページ送りをスクロールに切り替えない。 */
-#button-collections-svg {
-  touch-action: none;
-}
-
 #dialog-collections svg {
   max-width: 100%;
   height: auto;
+}
+
+#undo,
+#redo,
+#dialog-collections svg {
   /* stylelint-disable-next-line property-no-vendor-prefix -- Safariでの長押しによる文字選択を防ぐ */
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
+}
+
+/* 長押し中にボタンから指がずれても、スクロールに切り替えない。 */
+#undo:enabled,
+#redo:enabled,
+#button-collections-svg {
+  touch-action: none;
 }
 
 #help-dialog {
