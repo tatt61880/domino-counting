@@ -28,6 +28,100 @@
     return [...free];
   }
 
+  // 大きな島は黒・白を行・列とする符号付き隣接行列（Kasteleyn 行列）を使う。
+  // 縦辺の符号は、上端の行で左にある「残ったマス」の数が奇数なら負。
+  // 全面を埋めた格子の交互符号に、穴の各マスから右へ伸びる半直線と
+  // 交わる辺の符号反転を加えたもの。交互閉路内の空きマスの偶奇が
+  // 補正され、どの完全マッチングの項も同符号になる。
+  function countByDeterminant(cells, width) {
+    const black = cells.filter((id) => isBlack(id, width));
+    const white = new Map();
+    const signs = new Map();
+    const rowSigns = new Map();
+    // 符号を各行の左から順に割り当てる。呼び出し側の配列は変更しない。
+    for (const id of [...cells].sort((a, b) => a - b)) {
+      if (!isBlack(id, width)) white.set(id, white.size);
+      const row = Math.floor(id / width);
+      const sign = rowSigns.get(row) ?? 1;
+      signs.set(id, sign);
+      rowSigns.set(row, -sign);
+    }
+    if (black.length !== white.size) return 0n;
+    const n = black.length;
+    const matrix = black.map((id) => {
+      const row = new Int32Array(n);
+      for (const other of neighborsOf(id, width, white)) {
+        row[white.get(other)] = Math.abs(id - other) === width ? signs.get(Math.min(id, other)) : 1;
+      }
+      return row;
+    });
+
+    // 各行のノルムは高々2。法の積が行列式の絶対値の上限 2^n の
+    // 2倍を超えたら、中国剰余定理で符号も含め一意に復元できる。
+    let modulus = 1n;
+    let value = 0n;
+    const bound = 2n << BigInt(n);
+    // 26ビット未満の素数なら剰余どうしの積と加減算が Number で正確。
+    for (let p = 2 ** 26 - 1; modulus <= bound; p -= 2) {
+      if (!isPrime(p)) continue;
+      const residue = determinantMod(matrix, p);
+      const prime = BigInt(p);
+      const inverse = inverseMod(Number(modulus % prime), p);
+      const correction = ((residue - Number(value % prime)) * inverse) % p;
+      value += modulus * BigInt((correction + p) % p);
+      modulus *= prime;
+    }
+    return value * 2n <= modulus ? value : modulus - value;
+  }
+
+  function isPrime(n) {
+    for (let d = 3; d * d <= n; d += 2) {
+      if (n % d === 0) return false;
+    }
+    return true;
+  }
+
+  function inverseMod(value, p) {
+    let a = (value + p) % p;
+    let b = p;
+    let x = 1;
+    let y = 0;
+    while (a) {
+      const q = Math.floor(b / a);
+      [b, a] = [a, b % a];
+      [y, x] = [x, y - q * x];
+    }
+    return y;
+  }
+
+  function determinantMod(matrix, p) {
+    const rows = matrix.map((row) => row.slice());
+    let det = 1;
+    for (let k = 0; k < rows.length; k++) {
+      let pivot = k;
+      while (pivot < rows.length && !rows[pivot][k]) pivot++;
+      if (pivot === rows.length) return 0;
+      if (pivot !== k) {
+        [rows[k], rows[pivot]] = [rows[pivot], rows[k]];
+        det = -det;
+      }
+      const row = rows[k];
+      det = (det * row[k]) % p;
+      const inverse = inverseMod(row[k], p);
+      const columns = [];
+      for (let j = k + 1; j < row.length; j++) {
+        if (row[j]) columns.push(j);
+      }
+      for (let i = k + 1; i < rows.length; i++) {
+        const dest = rows[i];
+        if (!dest[k]) continue;
+        const factor = (dest[k] * inverse) % p;
+        for (const j of columns) dest[j] = (dest[j] - factor * row[j]) % p;
+      }
+    }
+    return (det + p) % p;
+  }
+
   // Pure calculation shared by the worker and regression tests.
   function analyze(states, budget = 200000) {
     const height = states.length;
@@ -83,6 +177,10 @@
       const xs = cells.map((id) => id % width);
       const spanX = Math.max(...xs) - Math.min(...xs);
       const spanY = Math.floor(cells[cells.length - 1] / width) - Math.floor(cells[0] / width);
+      if (cells.length > 64 && Math.min(spanX, spanY) >= 7) {
+        island.count = countByDeterminant(cells, width).toString();
+        continue;
+      }
       // 横長の島は列ごとに走査して、未確定の境界を短くする。表示用の cells は行順のまま。
       const order = spanX > spanY ? [...cells].sort((a, b) => (a % width) - (b % width) || a - b) : cells;
       const index = new Map(order.map((id, i) => [id, i]));
@@ -122,6 +220,6 @@
     return { count: limited ? null : total.toString(), numEven, numOdd, islands };
   }
 
-  if (typeof module !== 'undefined') module.exports = { analyze };
+  if (typeof module !== 'undefined') module.exports = { analyze, countByDeterminant };
   else root.analyzeDomino = analyze;
 })(globalThis);

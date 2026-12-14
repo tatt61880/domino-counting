@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { analyze } = require('../src/counting.js');
+const { analyze, countByDeterminant } = require('../src/counting.js');
 
 function brute(board) {
   const h = board.length;
@@ -29,6 +29,8 @@ test('all 4096 subsets of a 4×3 board match independent enumeration', () => {
     const board = Array.from({ length: 3 }, (_, y) => Array.from({ length: 4 }, (_, x) => (mask >> (4 * y + x)) & 1));
     const before = JSON.stringify(board);
     assert.equal(analyze(board).count, brute(board).toString(), `mask ${mask}`);
+    const cells = board.flat().flatMap((on, id) => on ? [id] : []);
+    assert.equal(countByDeterminant(cells, 4), brute(board), `determinant ${mask}`);
     assert.equal(JSON.stringify(board), before);
   }
 });
@@ -82,4 +84,17 @@ test('forced pairs and isolated cells are settled before branching', () => {
   const result = analyze(blockers, 0);
   assert.equal(result.numEven, result.numOdd);
   assert.equal(result.count, '0');
+});
+
+test('odd hole and large board counts agree with a frontier DP and the rectangle product formula', () => {
+  const hole = Array.from({ length: 9 }, () => Array(9).fill(1));
+  hole[4][4] = 0;
+  assert.equal(analyze(hole).count, '599466256');
+  const full = Array.from({ length: 30 }, () => Array(30).fill(1));
+  assert.equal(analyze(full).count, '131841545472244027406496188757912375363891696443221279694626947912188459956437700105571773334900360294912000000');
+});
+
+test('the signed matrix is independent of the input order', () => {
+  const cells = Object.freeze([5, 3, 1, 0, 6, 7, 2, 4]);
+  assert.equal(countByDeterminant(cells, 4), 5n);
 });
