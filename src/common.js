@@ -128,41 +128,35 @@
     startTimer = setTimeout(() => {
       let currentWorker;
       const isCurrent = () => id === requestId && worker === currentWorker;
+      function finish(data) {
+        clearTimeout(timeout);
+        currentWorker?.terminate();
+        worker = null;
+        resultCount = data.error ? null : (data.count ?? null);
+        analysis = colorAnalysis = resultCount === null ? null : data;
+        if (data.error) app.elems.result.textContent = '計算を実行できませんでした';
+        else if (resultCount === null) app.elems.result.textContent = '計算量の上限に達しました';
+        else {
+          app.elems.result.textContent = `${resultCount}通り`;
+          app.savedata.saveCollectionState(resultCount, states);
+        }
+        document.dispatchEvent(new Event('domino-result'));
+      }
       try {
         currentWorker = new Worker('./src/count-worker.js');
         worker = currentWorker;
         currentWorker.onmessage = ({ data }) => {
-          if (!isCurrent() || data.id !== id) return;
-          clearTimeout(timeout);
-          currentWorker.terminate();
-          worker = null;
-          analysis = data;
-          resultCount = data.count ?? null;
-          if (resultCount !== null && !data.error) colorAnalysis = data;
-          app.elems.result.textContent = data.count === null || data.error ? '計算量の上限に達しました' : `${data.count}通り`;
-          if (resultCount !== null) app.savedata.saveCollectionState(resultCount, states);
-          document.dispatchEvent(new Event('domino-result'));
+          if (isCurrent() && data.id === id) finish(data);
         };
         currentWorker.onerror = () => {
-          if (!isCurrent()) return;
-          clearTimeout(timeout);
-          currentWorker.terminate();
-          worker = null;
-          app.elems.result.textContent = '計算を実行できませんでした';
+          if (isCurrent()) finish({ error: true });
         };
         timeout = setTimeout(() => {
-          if (!isCurrent()) return;
-          currentWorker.terminate();
-          worker = null;
-          app.elems.result.textContent = '計算量の上限に達しました';
+          if (isCurrent()) finish({ count: null });
         }, 5000);
         currentWorker.postMessage({ id, states });
       } catch {
-        if (id !== requestId) return;
-        clearTimeout(timeout);
-        currentWorker?.terminate();
-        worker = null;
-        app.elems.result.textContent = '計算を実行できませんでした';
+        if (id === requestId) finish({ error: true });
       }
     }, 40);
   }

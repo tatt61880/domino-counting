@@ -105,7 +105,7 @@ test('interrupted calculations cannot replace the retained island colors', () =>
   assert.deepEqual(cellFills(common).slice(0, 3), ['#c9c9dc', '#aaaac4', '#c9c9dc']);
 });
 
-test('failed and limited calculations retain colors until a later successful result', () => {
+test('failed and limited calculations clear previous colors', () => {
   for (const failure of ['error', 'timeout', 'worker-error', 'limit']) {
     const { app, workers, runStart, timers } = setup();
     const { common } = app;
@@ -119,7 +119,7 @@ test('failed and limited calculations retain colors until a later successful res
     else current.onmessage({ data: failure === 'worker-error'
       ? { id: current.message.id, error: true }
       : { id: current.message.id, count: null, islands: [{ cells: [0, 1], count: null }] } });
-    assert.equal(cellFills(common)[0], '#c9c9dc', failure);
+    assert.equal(cellFills(common)[0], '#ffbb88', failure);
     assert.equal(fills(common.createImageG())[0], '#ffbb88', failure);
     common.updateResult(); runStart(); complete(workers[2]);
     assert.deepEqual(cellFills(common).slice(0, 2), ['#ffbb88', '#ffaa88']);
