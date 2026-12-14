@@ -210,7 +210,7 @@
       const original = updateRecord(this.data.counts, count, current, compareBits);
       const compact = updateRecord(this.data.compactCounts, count, current, compareCompact);
       elems.notice.textContent = '';
-      if (original && String(count) !== '0') elems.notice.textContent = prev === undefined ? 'New!' : 'Update!';
+      if ((original || compact) && String(count) !== '0') elems.notice.textContent = prev === undefined ? 'New!' : 'Update!';
 
       if (original || compact) {
         this.#pending ??= { counts: {}, compactCounts: {} };

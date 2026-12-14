@@ -34,6 +34,9 @@ test('original and compact records update independently across reloads', () => {
   const app = load(JSON.stringify({ counts: { 2: original } }));
   // All three candidates have exactly two tilings. The two rules disagree.
   app.savedata.saveCollectionState('2', board(compact));
+  assert.equal(app.elems.notice.textContent, 'Update!');
+  app.savedata.saveCollectionState('2', board(compact));
+  assert.equal(app.elems.notice.textContent, '');
   let data = JSON.parse(app.savedata.getSavedataString());
   assert.deepEqual(data.counts['2'], original);
   assert.deepEqual(data.compactCounts['2'], compact);
