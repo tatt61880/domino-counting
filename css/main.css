@@ -357,6 +357,10 @@ button:enabled.pressed,
 #dialog-collections svg {
   max-width: 100%;
   height: auto;
+  /* stylelint-disable-next-line property-no-vendor-prefix -- Safariでの長押しによる文字選択を防ぐ */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 #help-dialog {
