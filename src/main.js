@@ -111,8 +111,9 @@
       finishStroke();
       stopRepeat();
     });
+    elems.highlightIslands.addEventListener('change', updateSvg);
     document.addEventListener('domino-result', () => {
-      updateSvg();
+      if (elems.highlightIslands.checked) updateSvg();
       if (elems.collections.dialog.open) app.dialog.collections.refresh();
     });
     document.getElementById('undo').addEventListener('click', undo);

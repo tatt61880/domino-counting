@@ -123,6 +123,10 @@
             <textarea id="backup-data" rows="6" readonly></textarea>
           </label>
         </div>
+        <label class="island-option" for="highlight-islands">
+          <input id="highlight-islands" type="checkbox">
+          敷き詰められない島を色分け
+        </label>
         <div id="notice" role="status">
           <div id="action-notice"></div>
           <div id="save-warning"></div>
@@ -193,7 +197,8 @@
         <p>ドラッグ1回分はまとめて元に戻せます。<br>元に戻す　Ctrl / ⌘ + Z<br>やり直す　Ctrl / ⌘ + Shift + Z</p>
         <h3>計算結果</h3>
         <p>塗ったマスを1×2のドミノで敷き詰める方法を数えます。空の盤面は1通りです。</p>
-        <p>上下左右につながったマスのまとまりを「島」と呼びます。敷き詰められない島は灰紫色で示します。2色のマス数が同じでも、敷き詰められるとは限りません。</p>
+        <p>上下左右につながったマスのまとまりを「島」と呼びます。2色のマス数が同じでも、敷き詰められるとは限りません。</p>
+        <p>「敷き詰められない島を色分け」をオンにすると、該当する島を灰紫色で示します。なぞっている間も判定に応じて色が変わります。</p>
         <p>大きく複雑な盤面では、計算の上限に達することがあります。</p>
         <h3>コレクション</h3>
         <p>標準の7×6盤面では、通り数ごとに盤面をこのブラウザーに自動保存します。</p>

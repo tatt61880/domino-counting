@@ -11,7 +11,8 @@ function setup() {
   const timers = new Map();
   let nextTimer = 0;
   const saved = [];
-  const app = { svg: {}, elems: { result: {}, notice: {}, numEven: {}, numOdd: {} }, savedata: { saveCollectionState: (...args) => saved.push(args) } };
+  const elems = { result: {}, notice: {}, numEven: {}, numOdd: {}, highlightIslands: { checked: false } };
+  const app = { svg: {}, elems, savedata: { saveCollectionState: (...args) => saved.push(args) } };
   app.svg.createG = () => ({ children: [], appendChild(child) { this.children.push(child); } });
   app.svg.createRect = (_, attrs) => ({ type: 'rect', ...attrs });
   app.svg.createLine = () => ({ type: 'line', setAttribute() {} });
@@ -61,9 +62,26 @@ function complete(worker) {
   worker.onmessage({ data: { id: worker.message.id, ...analyze(worker.message.states) } });
 }
 
+test('island highlighting is opt-in and also controls exported colors without recalculation', () => {
+  const { app, workers, runStart, saved } = setup();
+  const { common, elems } = app;
+  common.states[0].splice(0, 4, 1, 1, 0, 1);
+  common.updateResult(); runStart(); complete(workers[0]);
+  for (const enabled of [false, true, false]) {
+    elems.highlightIslands.checked = enabled;
+    const colors = ['#ffbb88', '#ffaa88', 'none', enabled ? '#aaaac4' : '#ffaa88'];
+    assert.deepEqual(cellFills(common).slice(0, 4), colors);
+    assert.deepEqual(fills(common.createImageG()).slice(0, 4), colors);
+    assert.equal(common.getResult(), '0');
+  }
+  assert.equal(workers.length, 1);
+  assert.equal(saved.length, 1);
+});
+
 test('island colors remain until the latest calculation completes, while edits appear immediately', () => {
   const { app, workers, runStart } = setup();
   const { common } = app;
+  app.elems.highlightIslands.checked = true;
   common.states[0].splice(0, 3, 1, 1, 1);
   common.updateResult(); runStart(); complete(workers[0]);
   assert.deepEqual(cellFills(common).slice(0, 4), ['#c9c9dc', '#aaaac4', '#c9c9dc', 'none']);
@@ -90,6 +108,7 @@ test('island colors remain until the latest calculation completes, while edits a
 test('interrupted calculations cannot replace the retained island colors', () => {
   const { app, workers, runStart } = setup();
   const { common } = app;
+  app.elems.highlightIslands.checked = true;
   common.states[0][0] = 1;
   common.updateResult(); runStart(); complete(workers[0]);
   common.states[0][1] = 1;
@@ -109,6 +128,7 @@ test('failed and limited calculations clear previous colors', () => {
   for (const failure of ['error', 'timeout', 'worker-error', 'limit']) {
     const { app, workers, runStart, timers } = setup();
     const { common } = app;
+    app.elems.highlightIslands.checked = true;
     common.states[0][0] = 1;
     common.updateResult(); runStart(); complete(workers[0]);
     common.states[0][1] = 1;

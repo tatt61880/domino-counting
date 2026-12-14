@@ -166,7 +166,8 @@ text {
   justify-content: center;
 }
 
-.collection-options label {
+.collection-options label,
+.island-option {
   display: flex;
   align-items: center;
   min-height: 44px;
@@ -174,7 +175,14 @@ text {
   user-select: none;
 }
 
-#skip-empty-pages {
+.island-option {
+  width: fit-content;
+  margin: 4px auto 0;
+  color: #182f5b;
+}
+
+#skip-empty-pages,
+#highlight-islands {
   width: 20px;
   height: 20px;
   margin: 0 6px 0 0;

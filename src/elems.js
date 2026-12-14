@@ -12,6 +12,7 @@
     numEven: 'num-even',
     svg: 'main-svg',
     result: 'result',
+    highlightIslands: 'highlight-islands',
     notice: 'action-notice',
     saveWarning: 'save-warning',
 

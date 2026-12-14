@@ -178,8 +178,10 @@
     const floorColorEven = '#ffbb88';
     const floorColorOdd = '#ffaa88';
     const invalidCells = new Set();
-    for (const island of colors?.islands ?? []) {
-      if (island.count === '0') island.cells.forEach((id) => invalidCells.add(id));
+    if (app.elems.highlightIslands.checked) {
+      for (const island of colors?.islands ?? []) {
+        if (island.count === '0') island.cells.forEach((id) => invalidCells.add(id));
+      }
     }
     const floorStroke = '#fd7e00';
 
