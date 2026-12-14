@@ -13,12 +13,15 @@
   const undoStack = [];
   const redoStack = [];
   let repeat = null;
-  const snapshot = () => common.states.map((row) => row.slice());
+  const snapshot = () => ({
+    states: common.states.map((row) => row.slice()),
+    analysis: common.getAnalysis(),
+  });
 
   app.editBoard = (states) => {
     finishStroke();
     remember(snapshot());
-    restore(states);
+    restore({ states });
   };
 
   document.addEventListener('DOMContentLoaded', onloadApp);
@@ -250,23 +253,23 @@
     const id = pointerId;
     pointerId = null;
     if (elems.svg.hasPointerCapture(id)) elems.svg.releasePointerCapture(id);
-    if (JSON.stringify(strokeBefore) !== JSON.stringify(common.states)) remember(strokeBefore);
+    if (JSON.stringify(strokeBefore.states) !== JSON.stringify(common.states)) remember(strokeBefore);
     strokeBefore = null;
     previous = null;
   }
 
-  function remember(states) {
-    undoStack.push(states);
+  function remember(entry) {
+    undoStack.push(entry);
     if (undoStack.length > 100) undoStack.shift();
     redoStack.length = 0;
     updateHistoryButtons();
   }
 
-  function restore(states) {
+  function restore({ states, analysis }) {
     for (let y = 0; y < common.maxY; y++) {
       for (let x = 0; x < common.maxX; x++) common.states[y][x] = states[y]?.[x] === common.stateOn ? common.stateOn : common.stateOff;
     }
-    update();
+    update(analysis);
     updateHistoryButtons();
   }
 
@@ -349,9 +352,9 @@
     }
   }
 
-  function update() {
+  function update(analysis) {
     document.getElementById('clear').disabled = !common.states.some((row) => row.includes(common.stateOn));
-    app.common.updateResult();
+    common.updateResult(analysis);
     updateSvg();
   }
 

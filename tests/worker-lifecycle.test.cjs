@@ -62,6 +62,68 @@ function complete(worker) {
   worker.onmessage({ data: { id: worker.message.id, ...analyze(worker.message.states) } });
 }
 
+test('restoring a completed zero count cancels pending work and restores the matching colors immediately', () => {
+  const { app, workers, runStart, saved, timers } = setup();
+  const { common, elems } = app;
+  elems.highlightIslands.checked = true;
+  common.states[0][0] = 1;
+  common.updateResult(); runStart(); complete(workers[0]);
+  const cached = common.getAnalysis();
+
+  common.states[0][1] = 1;
+  common.updateResult(); runStart();
+  const stale = workers[1].onmessage;
+  common.states[0][1] = 0;
+  common.updateResult(cached);
+  assert.equal(workers[1].terminated, true);
+  assert.equal(timers.size, 0);
+  stale({ data: { id: workers[1].message.id, ...analyze(workers[1].message.states) } });
+  assert.equal(elems.result.textContent, '0通り');
+  assert.equal(elems.numEven.textContent, '×1');
+  assert.equal(elems.numOdd.textContent, '×0');
+  assert.equal(cellFills(common)[0], '#c9c9dc');
+  assert.deepEqual(fills(common.createImageG()), cellFills(common));
+  assert.equal(saved.length, 2, 'restoration still allows a pending save to be retried');
+});
+
+test('highlighting survives byte boundaries and switching colors on after restoration', () => {
+  const { app, workers, runStart } = setup();
+  const { common } = app;
+  common.states[1].splice(0, 3, 1, 1, 1);
+  common.states[3].splice(0, 2, 1, 1);
+  common.states[5][6] = 1;
+  common.updateResult(); runStart(); complete(workers[0]);
+  const cached = common.getAnalysis();
+  assert.deepEqual(Array.from(cached.invalidCells), [0x80, 3, 0, 0, 0, 2]);
+  common.updateResult(cached);
+  app.elems.highlightIslands.checked = true;
+  const colors = cellFills(common);
+  assert.deepEqual(colors.slice(7, 10), ['#aaaac4', '#c9c9dc', '#aaaac4']);
+  assert.deepEqual(colors.slice(21, 23), ['#ffaa88', '#ffbb88']);
+  assert.equal(colors[41], '#aaaac4');
+});
+
+test('restoring a completed count during debounce cancels the scheduled worker', () => {
+  const { app, workers, runStart } = setup();
+  const { common, elems } = app;
+  common.updateResult(); runStart(); complete(workers[0]);
+  const cached = common.getAnalysis();
+  assert.equal(cached.invalidCells, null);
+  common.states[0][0] = 1;
+  common.updateResult();
+  const unfinished = common.getAnalysis();
+  common.states[0][0] = 0;
+  common.updateResult(cached); runStart();
+  assert.equal(workers.length, 1);
+  assert.equal(elems.result.textContent, '1通り');
+  common.states[0][0] = 1;
+  common.updateResult(unfinished); runStart();
+  assert.equal(workers.length, 2);
+  assert.equal(elems.result.textContent, '計算中…');
+  complete(workers[1]);
+  assert.equal(common.getResult(), '0');
+});
+
 test('island highlighting is opt-in and also controls exported colors without recalculation', () => {
   const { app, workers, runStart, saved } = setup();
   const { common, elems } = app;
@@ -139,6 +201,7 @@ test('failed and limited calculations clear previous colors', () => {
     else current.onmessage({ data: failure === 'worker-error'
       ? { id: current.message.id, error: true }
       : { id: current.message.id, count: null, islands: [{ cells: [0, 1], count: null }] } });
+    assert.equal(common.getAnalysis(), null, failure);
     assert.equal(cellFills(common)[0], '#ffbb88', failure);
     assert.equal(fills(common.createImageG())[0], '#ffbb88', failure);
     common.updateResult(); runStart(); complete(workers[2]);

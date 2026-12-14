@@ -96,9 +96,41 @@
   let analysis = null;
   // 再計算中もマスの色を保つため、表示には前回確定した判定を使う。
   let colorAnalysis = null;
-  let resultCount = null;
 
-  function updateResult() {
+  function countCells() {
+    let numEven = 0;
+    let numOdd = 0;
+    for (let y = 0; y < maxY; y++) {
+      for (let x = 0; x < maxX; x++) {
+        if (states[y][x] === stateOn) {
+          if ((x + y) % 2 === 0) numEven++;
+          else numOdd++;
+        }
+      }
+    }
+    return { numEven, numOdd };
+  }
+
+  function summarize({ count, numEven, numOdd, islands }) {
+    // 履歴には島の一覧を残さず、色分けの対象だけを1マス1ビットで保持する。
+    let invalidCells = null;
+    if (count === '0') {
+      invalidCells = new Uint8Array(Math.ceil((maxX * maxY) / 8));
+      for (const island of islands) {
+        if (island.count !== '0') continue;
+        for (const id of island.cells) invalidCells[id >> 3] |= 1 << (id & 7);
+      }
+    }
+    return { count, numEven, numOdd, invalidCells };
+  }
+
+  function applyResult(result) {
+    analysis = colorAnalysis = result;
+    app.elems.result.textContent = `${result.count}通り`;
+    app.savedata.saveCollectionState(result.count, states);
+  }
+
+  function updateResult(cachedAnalysis = null) {
     const id = ++requestId;
     clearTimeout(startTimer);
     clearTimeout(timeout);
@@ -108,22 +140,18 @@
       worker.terminate();
       worker = null;
     }
-    analysis = null;
-    resultCount = null;
     app.elems.recordNotice.textContent = '';
     app.elems.notice.textContent = '';
-    let even = 0;
-    let odd = 0;
-    for (let y = 0; y < maxY; y++) {
-      for (let x = 0; x < maxX; x++) {
-        if (states[y][x] === stateOn) {
-          if ((x + y) % 2 === 0) even++;
-          else odd++;
-        }
-      }
+    const { numEven, numOdd } = cachedAnalysis ?? countCells();
+    app.elems.numEven.textContent = `×${numEven}`;
+    app.elems.numOdd.textContent = `×${numOdd}`;
+
+    // 履歴の結果を使うときも、直前の盤面の計算を止めてから反映する。
+    if (cachedAnalysis !== null) {
+      applyResult(cachedAnalysis);
+      return;
     }
-    app.elems.numEven.textContent = `×${even}`;
-    app.elems.numOdd.textContent = `×${odd}`;
+    analysis = null;
     app.elems.result.textContent = '計算中…';
     // Coalesce rapid pointer updates instead of starting a worker per event.
     startTimer = setTimeout(() => {
@@ -133,13 +161,11 @@
         clearTimeout(timeout);
         currentWorker?.terminate();
         worker = null;
-        resultCount = data.error ? null : (data.count ?? null);
-        analysis = colorAnalysis = resultCount === null ? null : data;
-        if (data.error) app.elems.result.textContent = '計算を実行できませんでした';
-        else if (resultCount === null) app.elems.result.textContent = '計算量の上限に達しました';
-        else {
-          app.elems.result.textContent = `${resultCount}通り`;
-          app.savedata.saveCollectionState(resultCount, states);
+        if (data.error || data.count === null || data.count === undefined) {
+          colorAnalysis = null;
+          app.elems.result.textContent = data.error ? '計算を実行できませんでした' : '計算量の上限に達しました';
+        } else {
+          applyResult(summarize(data));
         }
         document.dispatchEvent(new Event('domino-result'));
       }
@@ -162,11 +188,11 @@
     }, 40);
   }
 
-  common.getResult = () => resultCount;
+  common.getResult = () => analysis?.count ?? null;
   common.getAnalysis = () => analysis;
 
   // 画像には現在の盤面で確定した判定だけを使い、未確定のマスは通常色で描く。
-  common.createImageG = () => createStatesG(states, blockSize, resultCount === null ? null : analysis);
+  common.createImageG = () => createStatesG(states, blockSize, analysis);
 
   // 盤面図形を作成
   function createStatesG(states, blockSize, colors = states === common.states ? colorAnalysis : null) {
@@ -178,12 +204,7 @@
 
     const floorColorEven = '#ffbb88';
     const floorColorOdd = '#ffaa88';
-    const invalidCells = new Set();
-    if (app.elems.highlightIslands.checked) {
-      for (const island of colors?.islands ?? []) {
-        if (island.count === '0') island.cells.forEach((id) => invalidCells.add(id));
-      }
-    }
+    const invalidCells = app.elems.highlightIslands.checked ? colors?.invalidCells : null;
     const floorStroke = '#fd7e00';
 
     {
@@ -234,13 +255,9 @@
       if (states[y] === undefined) break;
       for (let x = 0; x < maxX; x++) {
         if (states[y][x] === undefined) break;
-        const floorColor = invalidCells.has(y * maxX + x)
-          ? (x + y) % 2 === 0
-            ? '#c9c9dc'
-            : '#aaaac4'
-          : (x + y) % 2 === 0
-            ? floorColorEven
-            : floorColorOdd;
+        const id = y * maxX + x;
+        const invalid = invalidCells && (invalidCells[id >> 3] & (1 << (id & 7))) !== 0;
+        const floorColor = invalid ? ((x + y) % 2 === 0 ? '#c9c9dc' : '#aaaac4') : (x + y) % 2 === 0 ? floorColorEven : floorColorOdd;
         const fill = states[y][x] !== stateOn ? emptyColor : floorColor;
         const stroke = states[y][x] !== stateOn ? emptyStroke : floorStroke;
         const rect = svg.createRect(blockSize, {
