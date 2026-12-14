@@ -125,7 +125,7 @@
   }
 
   function setupRepeatButton(button, action, label) {
-    let repeated = false;
+    let suppressClick = false;
     const isInside = (event) => button.contains(document.elementFromPoint(event.clientX, event.clientY));
     const isCurrent = (event) => repeat?.button === button && repeat.pointerId === event.pointerId;
     const dialog = button.closest('dialog');
@@ -134,8 +134,8 @@
     setupButton(
       button,
       (event) => {
-        // 長押し後のクリックだけを抑止し、キー操作や支援技術からの操作は受け付ける。
-        if (event?.detail && (repeated || !isInside(event))) return;
+        // キー操作や支援技術からの操作は受け付ける。
+        if (event?.detail && suppressClick) return;
         action();
       },
       label,
@@ -144,23 +144,25 @@
     button.addEventListener('pointerdown', (event) => {
       if (event.button !== 0 || !event.isPrimary || unavailable()) return;
       stopRepeat();
-      repeated = false;
+      suppressClick = false;
       button.setPointerCapture(event.pointerId);
       const timer = setInterval(() => {
         if (unavailable()) return stopRepeat();
-        repeated = true;
+        suppressClick = true;
         action();
         if (unavailable()) stopRepeat();
       }, 300);
       repeat = { button, pointerId: event.pointerId, timer };
     });
     button.addEventListener('pointermove', (event) => {
-      // 長押しが始まる前は外にずらすとキャンセル。開始後は指を離すまで繰り返す。
-      if (isCurrent(event) && (!event.buttons || (!repeated && !isInside(event)))) stopRepeat();
+      if (isCurrent(event) && !event.buttons) stopRepeat();
     });
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
       button.addEventListener(type, (event) => {
-        if (isCurrent(event)) stopRepeat();
+        if (!isCurrent(event)) return;
+        // タッチでは click が押し始めの座標で届くことがあるので、離した位置で判定する。
+        if (type === 'pointerup' && !isInside(event)) suppressClick = true;
+        stopRepeat();
       });
     }
   }
