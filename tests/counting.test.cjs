@@ -75,3 +75,11 @@ test('impossible islands and calculation limits are distinguished', () => {
   assert.equal(analyze([[1, 1], [1, 1]], 0).count, null);
   assert.equal(analyze([[1, 1, 0, 1], [1, 1, 0, 0]], 0).count, '0');
 });
+
+test('forced pairs and isolated cells are settled before branching', () => {
+  assert.equal(analyze([[1, 1, 1, 1]], 0).count, '1');
+  const blockers = [[1, 0, 0, 1], [1, 1, 1, 1], [1, 0, 0, 1]];
+  const result = analyze(blockers, 0);
+  assert.equal(result.numEven, result.numOdd);
+  assert.equal(result.count, '0');
+});
