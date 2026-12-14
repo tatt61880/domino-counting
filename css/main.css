@@ -97,7 +97,6 @@ footer {
 
 #board-container {
   line-height: 0;
-  touch-action: none;
   user-select: none;
 }
 
@@ -109,6 +108,11 @@ footer {
   touch-action: none;
   cursor: pointer;
   border: 2px solid black;
+}
+
+/* 縦長の盤面では左右に指を置いてページをスクロールできる余白を確保する。 */
+#main-svg.portrait {
+  max-width: calc(100% - 60px);
 }
 
 .block-svg {

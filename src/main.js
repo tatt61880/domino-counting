@@ -91,10 +91,10 @@
       else return;
       event.preventDefault();
     });
-    const boardContainer = document.getElementById('board-container');
+    if (common.maxY > common.maxX) elems.svg.classList.add('portrait');
     // Safariで盤面上のタッチ移動をページスクロールへ渡さない。
     for (const type of ['touchstart', 'touchmove']) {
-      boardContainer.addEventListener(
+      elems.svg.addEventListener(
         type,
         (event) => {
           if (event.cancelable) event.preventDefault();
