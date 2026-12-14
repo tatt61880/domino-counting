@@ -20,7 +20,7 @@ function storage(initial = null) {
 }
 
 function load(initial, localStorage = storage(initial), locks) {
-  const elems = { notice: {}, saveWarning: {}, collections: { dialog: { open: false } } };
+  const elems = { recordNotice: {}, saveWarning: {}, collections: { dialog: { open: false } } };
   const app = { elems, common: { maxX: 7, maxY: 6, defaultMaxX: 7, defaultMaxY: 6 } };
   const window = { app, navigator: { locks }, addEventListener(type, handler) { app[type] = handler; } };
   vm.runInNewContext(source, { window, localStorage });
@@ -34,9 +34,9 @@ test('original and compact records update independently across reloads', () => {
   const app = load(JSON.stringify({ counts: { 2: original } }));
   // All three candidates have exactly two tilings. The two rules disagree.
   app.savedata.saveCollectionState('2', board(compact));
-  assert.equal(app.elems.notice.textContent, 'Update!');
+  assert.equal(app.elems.recordNotice.textContent, 'Update!');
   app.savedata.saveCollectionState('2', board(compact));
-  assert.equal(app.elems.notice.textContent, '');
+  assert.equal(app.elems.recordNotice.textContent, '');
   let data = JSON.parse(app.savedata.getSavedataString());
   assert.deepEqual(data.counts['2'], original);
   assert.deepEqual(data.compactCounts['2'], compact);

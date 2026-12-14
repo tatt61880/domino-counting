@@ -80,12 +80,27 @@ footer {
   padding: 6px 10px 0;
 }
 
+#board-heading {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  column-gap: 6px;
+  align-items: center;
+  width: min(420px, 100% - 10px);
+  margin: 0 auto 6px;
+}
+
+#record-notice {
+  font-size: clamp(0.875rem, 4vw, 1rem);
+  font-weight: bold;
+  color: #bc3324;
+  text-align: right;
+}
+
 #cell-counts {
   display: flex;
+  grid-column: 2;
   gap: 4px;
   align-items: center;
-  justify-content: center;
-  margin-bottom: 6px;
   font-size: 1.5rem;
   line-height: 1.2;
   color: #182f5b;

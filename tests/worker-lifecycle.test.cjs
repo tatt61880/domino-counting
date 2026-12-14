@@ -11,7 +11,7 @@ function setup() {
   const timers = new Map();
   let nextTimer = 0;
   const saved = [];
-  const elems = { result: {}, notice: {}, numEven: {}, numOdd: {}, highlightIslands: { checked: false } };
+  const elems = { result: {}, recordNotice: {}, notice: {}, numEven: {}, numOdd: {}, highlightIslands: { checked: false } };
   const app = { svg: {}, elems, savedata: { saveCollectionState: (...args) => saved.push(args) } };
   app.svg.createG = () => ({ children: [], appendChild(child) { this.children.push(child); } });
   app.svg.createRect = (_, attrs) => ({ type: 'rect', ...attrs });

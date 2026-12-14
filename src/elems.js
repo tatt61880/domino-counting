@@ -13,6 +13,7 @@
     svg: 'main-svg',
     result: 'result',
     highlightIslands: 'highlight-islands',
+    recordNotice: 'record-notice',
     notice: 'action-notice',
     saveWarning: 'save-warning',
 

@@ -110,6 +110,7 @@
     }
     analysis = null;
     resultCount = null;
+    app.elems.recordNotice.textContent = '';
     app.elems.notice.textContent = '';
     let even = 0;
     let odd = 0;
