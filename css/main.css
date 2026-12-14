@@ -246,6 +246,7 @@ dialog::backdrop {
   width: 490px;
   max-width: calc(100vw - 12px);
   padding: 10px 0 0;
+  overscroll-behavior: contain;
 }
 
 #dialog-collections-div {
@@ -352,6 +353,11 @@ button:enabled.pressed,
 #main-inner.backup > :not(.tools),
 .backup button:not(#button-collections) {
   display: none;
+}
+
+/* SVG内のボタンから指がずれても、ページ送りをスクロールに切り替えない。 */
+#button-collections-svg {
+  touch-action: none;
 }
 
 #dialog-collections svg {

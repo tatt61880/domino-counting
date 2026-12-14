@@ -12,7 +12,7 @@
   let strokeBefore = null;
   const undoStack = [];
   const redoStack = [];
-  let repeatId;
+  let repeat = null;
   const snapshot = () => common.states.map((row) => row.slice());
 
   app.editBoard = (states) => {
@@ -47,39 +47,8 @@
     });
     setupButton(elems.collections.close, app.dialog.collections.close, '閉じる');
     setupButton(elems.collections.pagesize, app.dialog.collections.togglePagesize, '表示件数切り替え');
-    for (const [button, action, label] of [
-      [elems.collections.prev, app.dialog.collections.prevPage, '前のページ'],
-      [elems.collections.next, app.dialog.collections.nextPage, '次のページ'],
-    ]) {
-      let repeated = false;
-      const isInside = (event) => button.contains(document.elementFromPoint(event.clientX, event.clientY));
-      setupButton(
-        button,
-        (event) => {
-          // 長押し後のクリックだけを抑止し、キー操作や支援技術からの操作は受け付ける。
-          if (event?.detail && (repeated || !isInside(event))) return;
-          action();
-        },
-        label,
-      );
-      button.addEventListener('pointerdown', (event) => {
-        if (event.button !== 0 || !event.isPrimary) return;
-        repeated = false;
-        button.setPointerCapture(event.pointerId);
-        stopRepeat();
-        repeatId = setInterval(() => {
-          repeated = true;
-          action();
-          if (button.classList.contains('hide')) stopRepeat();
-        }, 300);
-      });
-      button.addEventListener('pointermove', (event) => {
-        if (button.hasPointerCapture(event.pointerId) && !isInside(event)) stopRepeat();
-      });
-      button.addEventListener('pointerup', stopRepeat);
-      button.addEventListener('pointercancel', stopRepeat);
-      button.addEventListener('lostpointercapture', stopRepeat);
-    }
+    setupRepeatButton(elems.collections.prev, app.dialog.collections.prevPage, '前のページ');
+    setupRepeatButton(elems.collections.next, app.dialog.collections.nextPage, '次のページ');
     elems.collections.dialog.addEventListener('close', stopRepeat);
     document.getElementById('collection-order').addEventListener('change', app.dialog.collections.refresh);
     document.getElementById('skip-empty-pages').addEventListener('change', app.dialog.collections.refresh);
@@ -110,6 +79,9 @@
     window.addEventListener('blur', () => {
       finishStroke();
       stopRepeat();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stopRepeat();
     });
     elems.highlightIslands.addEventListener('change', updateSvg);
     document.addEventListener('domino-result', () => {
@@ -144,7 +116,49 @@
   }
 
   function stopRepeat() {
-    clearInterval(repeatId);
+    if (!repeat) return;
+    clearInterval(repeat.timer);
+    repeat = null;
+  }
+
+  function setupRepeatButton(button, action, label) {
+    let repeated = false;
+    const isInside = (event) => button.contains(document.elementFromPoint(event.clientX, event.clientY));
+    const isCurrent = (event) => repeat?.button === button && repeat.pointerId === event.pointerId;
+    const unavailable = () => button.classList.contains('hide');
+
+    setupButton(
+      button,
+      (event) => {
+        // 長押し後のクリックだけを抑止し、キー操作や支援技術からの操作は受け付ける。
+        if (event?.detail && (repeated || !isInside(event))) return;
+        action();
+      },
+      label,
+    );
+
+    button.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0 || !event.isPrimary || unavailable()) return;
+      stopRepeat();
+      repeated = false;
+      button.setPointerCapture(event.pointerId);
+      const timer = setInterval(() => {
+        if (unavailable()) return stopRepeat();
+        repeated = true;
+        action();
+        if (unavailable()) stopRepeat();
+      }, 300);
+      repeat = { button, pointerId: event.pointerId, timer };
+    });
+    button.addEventListener('pointermove', (event) => {
+      // 長押しが始まる前は外にずらすとキャンセル。開始後は指を離すまで繰り返す。
+      if (isCurrent(event) && (!event.buttons || (!repeated && !isInside(event)))) stopRepeat();
+    });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      button.addEventListener(type, (event) => {
+        if (isCurrent(event)) stopRepeat();
+      });
+    }
   }
 
   // タッチでは :active が指を離すまで反映されない場合がある。
