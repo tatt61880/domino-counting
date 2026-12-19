@@ -30,6 +30,7 @@
 
   function onloadApp() {
     elems.version.textContent = VERSION_TEXT;
+    setupHeader();
     setupTouchFeedback();
 
     if (new URLSearchParams(location.search).has('backup')) {
@@ -116,6 +117,27 @@
     updateHistoryButtons();
 
     update();
+  }
+
+  function setupHeader() {
+    const header = elems.header;
+    const title = header.querySelector('.page-title');
+    // 文字を拡大してタイトルが折り返しても、フォーカス先がヘッダーに隠れないようにする。
+    new ResizeObserver(() => {
+      document.documentElement.style.setProperty('--header-height', `${header.offsetHeight}px`);
+    }).observe(header);
+
+    function updateTitleLink() {
+      title.toggleAttribute('href', window.scrollY > 0);
+    }
+    updateTitleLink();
+    window.addEventListener('scroll', updateTitleLink);
+    window.addEventListener('pageshow', updateTitleLink);
+    title.addEventListener('click', (event) => {
+      if (!title.hasAttribute('href') || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      window.scrollTo({ top: 0 });
+    });
   }
 
   function stopRepeat() {
@@ -207,6 +229,8 @@
   }
 
   function getCursorXY(event) {
+    // ドラッグ中にヘッダーの裏に隠れたマスを塗らない。
+    if (event.clientY < elems.header.getBoundingClientRect().bottom) return null;
     const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(elems.svg.getScreenCTM().inverse());
     const x = Math.floor(point.x / common.blockSize);
     const y = Math.floor(point.y / common.blockSize);

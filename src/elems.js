@@ -7,6 +7,7 @@
   console.assert(app?.Elems !== undefined);
 
   const elems = new app.Elems({
+    header: 'header',
     version: 'version',
     numOdd: 'num-odd',
     numEven: 'num-even',
