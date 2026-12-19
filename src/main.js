@@ -101,9 +101,18 @@
     document.getElementById('copy-image').addEventListener('click', copyImage);
     document.getElementById('save-image').addEventListener('click', saveImage);
     const helpDialog = document.getElementById('help-dialog');
-    document.getElementById('help-button').addEventListener('click', () => {
+    document.getElementById('help-button').addEventListener('click', (event) => {
       helpDialog.showModal();
+      // タップやクリックで開いたときは「閉じる」にフォーカス枠を出さない。
+      if (event.detail > 0) helpDialog.focus({ preventScroll: true });
       helpDialog.scrollTop = 0;
+    });
+    helpDialog.addEventListener('click', (event) => {
+      if (event.target !== helpDialog) return;
+      const { left, right, top, bottom } = helpDialog.getBoundingClientRect();
+      if (event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom) {
+        helpDialog.close();
+      }
     });
     document.getElementById('help-close').addEventListener('click', () => helpDialog.close());
     document.addEventListener('keydown', (event) => {
