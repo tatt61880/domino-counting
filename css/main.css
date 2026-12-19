@@ -75,7 +75,8 @@ header #version {
   white-space: nowrap;
 }
 
-#main :is(button, input, textarea),
+:is(#main, #collection-backup) :is(button, input, textarea),
+#backup-heading,
 #author-heading,
 footer a {
   scroll-margin-top: var(--header-height, 42px);
@@ -290,7 +291,8 @@ button {
   border-radius: 8px;
 }
 
-.tools svg {
+.tools svg,
+.backup-buttons svg {
   flex: none;
   width: 1.15em;
   height: 1.15em;
@@ -301,11 +303,20 @@ button {
   stroke-linejoin: round;
 }
 
-#button-collections {
-  grid-column: span 2;
+.backup-buttons svg {
+  width: 2em;
+  height: 2em;
+}
+
+#button-collections,
+#restore-apply:enabled {
   color: #153b80;
   background-color: #c6dcff;
   border-color: #638dce;
+}
+
+#button-collections {
+  grid-column: span 2;
 }
 
 #button-collections.hide + #help-button,
@@ -360,6 +371,12 @@ button:enabled.pressed,
   .tools svg {
     display: none;
   }
+}
+
+#backup-actions button {
+  flex-direction: column;
+  padding: 8px 0;
+  line-height: 1.35;
 }
 
 #main-inner.backup > :not(.tools),
@@ -432,12 +449,50 @@ button:enabled.pressed,
   color: #24354f;
 }
 
-footer {
+.backup-inner {
+  max-width: 420px;
+  padding: 12px 15px 18px;
+  margin: auto;
+  font-size: clamp(0.875rem, 4vw, 1rem);
+  line-height: 1.5;
+  color: #182f5b;
+}
+
+.backup-inner p {
+  margin: 0 0 10px;
+  text-wrap: balance;
+}
+
+#restore-rule span {
+  display: inline-block;
+}
+
+.backup-buttons:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .file-arrow {
+    transform-origin: center;
+    transform-box: fill-box;
+    transition: transform 260ms ease-in-out;
+  }
+
+  .file-arrow.flipped {
+    transform: scaleX(-1);
+  }
+}
+
+footer,
+#collection-backup {
   line-height: 1.6;
   color: #172849;
   text-align: left;
 }
 
+#backup-heading,
 #author-heading {
   padding: 10px 12px;
   margin: 0;
