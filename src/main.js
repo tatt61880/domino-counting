@@ -107,7 +107,7 @@
     });
     document.getElementById('help-close').addEventListener('click', () => helpDialog.close());
     document.addEventListener('keydown', (event) => {
-      if (document.querySelector('dialog[open]') || /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
+      if (document.querySelector('dialog[open], #header-animation') || /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
         event.preventDefault();
         if (event.shiftKey) redo();
@@ -122,6 +122,12 @@
   function setupHeader() {
     const header = elems.header;
     const title = header.querySelector('.page-title');
+    const icon = document.getElementById('app-icon');
+    icon.disabled = false;
+    icon.addEventListener('click', () => {
+      if (pointerId === null && !repeat) app.toggleHeaderAnimation(header, icon);
+    });
+
     // 文字を拡大してタイトルが折り返しても、フォーカス先がヘッダーに隠れないようにする。
     new ResizeObserver(() => {
       document.documentElement.style.setProperty('--header-height', `${header.offsetHeight}px`);

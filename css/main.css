@@ -178,8 +178,33 @@ text {
 }
 
 #app-icon {
+  flex: none;
   width: 40px;
   height: 40px;
+  min-height: 0;
+  padding: 0;
+  background: white;
+  border: 0;
+  border-radius: 0;
+}
+
+#app-icon:focus-visible {
+  outline-offset: -2px;
+}
+
+#header-animation {
+  position: fixed;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* アイコンが飛び出す部分だけヘッダーに重ね、タイトルとアイコンは押せるままにする。 */
+#header-animation canvas {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
 }
 
 #collections-num {

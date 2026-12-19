@@ -21,6 +21,7 @@
   <script defer src="./src/backup.js"></script>
 
   <script defer src="./src/dialog.js"></script>
+  <script defer src="./src/header-animation.js"></script>
   <script defer src="./src/main.js"></script>
 </head>
 
@@ -41,7 +42,9 @@
   <div id="contents">
     <header id="header">
       <div id="top" class="flex">
-        <img id="app-icon" alt="icon" src="./images/icon.png?2023.10.30">
+        <button id="app-icon" type="button" aria-label="ドミノ倒しと4通りの敷き詰めを再生" disabled>
+          <img alt="" width="40" height="40" src="./images/icon.png?2023.10.30" draggable="false">
+        </button>
         <h1 class="title"><a class="page-title">ドミノタイリングの数え上げ</a></h1>
         <span id="version">vXXXX.XX.XX</span>
       </div>
