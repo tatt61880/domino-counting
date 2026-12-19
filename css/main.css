@@ -488,11 +488,49 @@ button:enabled.pressed,
   text-wrap: balance;
 }
 
-#restore-rule span {
+#backup-dialog {
+  width: min(420px, 100vw - 24px);
+  max-width: none;
+  padding: 0;
+  overscroll-behavior: contain;
+}
+
+#backup-dialog-title {
+  padding: 10px 16px;
+  margin: 0;
+  font-size: 1.125rem;
+  background-color: #eff4ff;
+  border-bottom: 1px solid #c6dcff;
+}
+
+#backup-dialog-title.warning {
+  color: #9b321c;
+  background-color: #fff1e7;
+  border-color: #f2c8aa;
+}
+
+#backup-dialog .backup-inner {
+  padding-block: 18px;
+}
+
+#backup-dialog p {
+  margin-bottom: 16px;
+}
+
+#backup-close {
+  width: 45%;
+  margin: auto;
+}
+
+#backup-close[hidden] {
+  display: none;
+}
+
+#backup-dialog p span:not([hidden]) {
   display: inline-block;
 }
 
-.backup-buttons:not([hidden]) {
+.backup-buttons {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;

@@ -2,8 +2,11 @@
   'use strict';
 
   const { savedata } = window.app;
-  const status = document.getElementById('backup-status');
-  const actions = document.getElementById('backup-actions');
+  const dialog = document.getElementById('backup-dialog');
+  const title = document.getElementById('backup-dialog-title');
+  const message = document.getElementById('backup-message');
+  const question = document.getElementById('restore-question');
+  const close = document.getElementById('backup-close');
   const save = document.getElementById('save-backup');
   const load = document.getElementById('load-backup');
   const input = document.getElementById('backup-file');
@@ -11,13 +14,44 @@
   const cancel = document.getElementById('restore-cancel');
   const apply = document.getElementById('restore-apply');
   let selected = null;
+  let checking = null;
+  let opener;
+
+  function showMessage(heading, text, { data = null, warning = false } = {}) {
+    selected = data;
+    title.textContent = heading;
+    title.classList.toggle('warning', warning);
+    message.textContent = text;
+    question.hidden = confirmation.hidden = !selected;
+    close.hidden = Boolean(selected);
+    if (!dialog.open) dialog.showModal();
+    (selected ? cancel : close).focus();
+  }
+
+  function warn(text) {
+    showMessage('警告', text, { warning: true });
+  }
+
+  close.addEventListener('click', () => dialog.close());
+  cancel.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('cancel', (event) => {
+    // 書き込みを開始した後は、結果を表示するまでEscで閉じない。
+    if (apply.disabled) event.preventDefault();
+  });
+  dialog.addEventListener('close', () => {
+    if (dialog.open) return;
+    checking?.abort();
+    selected = null;
+    opener.focus({ preventScroll: true });
+  });
 
   save.addEventListener('click', () => {
+    opener = save;
     save.querySelector('.file-arrow').classList.toggle('flipped');
     try {
       const partial = !savedata.reload();
       if (partial && !Object.keys(savedata.data.counts).length && !Object.keys(savedata.data.compactCounts).length) {
-        status.textContent = '記録を読み込めなかったため、バックアップを中止しました。';
+        warn('記録を読み込めなかったため、バックアップを中止しました。');
         return;
       }
       const now = new Date();
@@ -28,11 +62,13 @@
       link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
       setTimeout(() => URL.revokeObjectURL(link.href), 1000);
       link.click();
-      status.textContent = partial
-        ? '保存済みの記録を読み込めなかったため、この画面の記録だけでファイルを作成しました。'
-        : 'バックアップファイルを作成しました。';
+      if (partial) {
+        warn('保存済みの記録を読み込めなかったため、この画面の記録だけでファイルを作成しました。');
+      } else {
+        showMessage('バックアップ完了', 'バックアップファイルを作成しました。');
+      }
     } catch {
-      status.textContent = 'バックアップファイルを作成できませんでした。';
+      warn('バックアップファイルを作成できませんでした。');
     }
   });
 
@@ -42,14 +78,17 @@
     input.click();
   });
 
-  // 盤面の編集や通り数の計算を止めずに、ファイルの全記録を検証する。
-  async function checkBackup(text) {
+  // 確認中にダイアログを閉じた場合は、ファイルの検証も打ち切る。
+  async function checkBackup(file, signal) {
+    const text = await file.text();
+    signal.throwIfAborted();
     const worker = new Worker('./src/backup-worker.js');
     try {
       return await new Promise((resolve, reject) => {
         worker.onmessage = (event) => resolve(event.data);
         worker.onerror = reject;
         worker.onmessageerror = reject;
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true });
         worker.postMessage(text);
       });
     } finally {
@@ -60,53 +99,41 @@
   input.addEventListener('change', async () => {
     const file = input.files[0];
     if (!file) return;
+    opener = load;
     if (file.size > 8 * 1024 * 1024) {
-      status.textContent = '8MB以下のバックアップファイルを選んでください。';
+      warn('8MB以下のバックアップファイルを選んでください。');
       return;
     }
-    save.disabled = load.disabled = true;
-    status.textContent = 'ファイルの記録を確認しています…';
+    const controller = new AbortController();
+    checking = controller;
+    showMessage('ファイルの確認', 'ファイルの記録を確認しています…');
     try {
-      const backup = await checkBackup(await file.text());
+      const backup = await checkBackup(file, controller.signal);
+      if (controller.signal.aborted || !dialog.open) return;
       if (!backup) {
-        status.textContent = 'バックアップの形式または記録が正しくありません。';
+        warn('バックアップの形式または記録が正しくありません。');
         return;
       }
-      selected = backup.backupData;
-      const counts = new Set([...Object.keys(selected.counts), ...Object.keys(selected.compactCounts)]);
-      counts.delete('0');
+      const { counts, compactCounts } = backup.backupData;
+      const kinds = new Set([...Object.keys(counts), ...Object.keys(compactCounts)]);
+      kinds.delete('0');
       const date = backup.yyyymmdd?.replace(/(\d{4})(\d{2})(\d{2})/, '$1/$2/$3の') ?? '';
-      status.textContent = `${date}記録（${counts.size}種類）を復元しますか？`;
-      actions.hidden = true;
-      confirmation.hidden = false;
-      cancel.focus();
+      showMessage('復元の確認', `${date}記録（${kinds.size}種類）を`, { data: backup.backupData });
     } catch {
-      status.textContent = 'ファイルを確認できませんでした。';
+      if (!controller.signal.aborted && dialog.open) warn('ファイルを確認できませんでした。');
     } finally {
-      save.disabled = load.disabled = false;
+      if (checking === controller) checking = null;
     }
   });
 
-  function finish(message) {
-    selected = null;
-    confirmation.hidden = true;
-    actions.hidden = false;
-    status.textContent = message;
-    load.focus({ preventScroll: true });
-  }
-
-  cancel.addEventListener('click', () => finish('復元をキャンセルしました。'));
-  confirmation.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') cancel.click();
-  });
   apply.addEventListener('click', async () => {
-    if (!selected) return;
+    if (!selected || apply.disabled) return;
     cancel.disabled = apply.disabled = true;
     try {
       await savedata.restoreBackupData(selected);
-      finish('コレクションを復元しました。');
+      showMessage('復元完了', 'コレクションを復元しました。');
     } catch {
-      finish('復元できませんでした。元の記録はそのままです。');
+      warn('復元できませんでした。元の記録はそのままです。');
     } finally {
       cancel.disabled = apply.disabled = false;
     }

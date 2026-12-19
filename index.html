@@ -222,7 +222,7 @@
     <section id="collection-backup" aria-labelledby="backup-heading">
       <h2 id="backup-heading">コレクションのバックアップ</h2>
       <div class="backup-inner">
-        <p id="backup-status" role="status">「ビット列」と「マス数」が対象です。</p>
+        <p>「ビット列」と「マス数」が対象です。</p>
         <div id="backup-actions" class="backup-buttons">
           <button id="save-backup" type="button">
             <span>ファイルへの<br>バックアップ</span>
@@ -240,15 +240,23 @@
           </button>
         </div>
         <input id="backup-file" type="file" accept=".json,.txt,application/json,text/plain" hidden>
+      </div>
+    </section>
+
+    <dialog id="backup-dialog" aria-labelledby="backup-dialog-title" aria-describedby="backup-status">
+      <h2 id="backup-dialog-title"></h2>
+      <div class="backup-inner">
+        <p id="backup-status" role="status"><span id="backup-message"></span><span id="restore-question" hidden>復元しますか？</span></p>
         <div id="restore-confirm" hidden>
-          <p id="restore-rule">同じ通り数なら、<span>基準ごとに良い方を残します。</span></p>
+          <p id="restore-rule"><span>同じ通り数なら、</span><span>基準ごとに良い方を残します。</span></p>
           <div class="backup-buttons">
-            <button id="restore-cancel" type="button">キャンセル</button>
+            <button id="restore-cancel" type="button" aria-describedby="restore-rule">キャンセル</button>
             <button id="restore-apply" type="button" aria-describedby="backup-status restore-rule">復元する</button>
           </div>
         </div>
+        <button id="backup-close" type="button">閉じる</button>
       </div>
-    </section>
+    </dialog>
 
     <footer aria-labelledby="author-heading">
       <h2 id="author-heading">このツールの作者</h2>
