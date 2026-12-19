@@ -183,3 +183,61 @@ test('the lock covers the fresh read and all records accumulated while waiting',
     compactCounts: { 2: [0, 0, 0, 3, 3], 3: [7, 7] },
   });
 });
+
+test('restore merges each rule with other tabs and edits made while waiting for the lock', async () => {
+  const store = storage(JSON.stringify({ counts: { 1: [0] } }));
+  const queue = [];
+  const locks = {
+    request(name, callback) {
+      assert.equal(name, 'tatt61880-domino-counting');
+      return new Promise((resolve) => queue.push(() => resolve(callback())));
+    },
+  };
+  const { savedata } = load(null, store, locks);
+  const records = { 0: [1], 2: [0, 0, 0, 3, 3], 3: [7, 7, 0, 3] };
+  const restoring = savedata.restoreBackupData({
+    counts: { ...records, 5: [15, 15, 0, 3] },
+    compactCounts: { ...records, 5: [0, 0, 0, 15, 15] },
+  });
+  assert.equal(queue.length, 1);
+  const other = load(null, store);
+  other.savedata.saveCollectionState('2', board([3, 3, 0, 3]));
+  savedata.saveCollectionState('3', board([0, 0, 0, 7, 7]));
+  queue.shift()();
+  await restoring;
+  const expected = {
+    counts: { 0: [1], 1: [0], 2: [3, 3, 0, 3], 3: [7, 7, 0, 3], 5: [15, 15, 0, 3] },
+    compactCounts: { 0: [1], 1: [0], 2: [0, 0, 0, 3, 3], 3: [0, 0, 0, 7, 7], 5: [0, 0, 0, 15, 15] },
+  };
+  assert.deepEqual(JSON.parse(store.value), expected);
+  assert.deepEqual(JSON.parse(savedata.getSavedataString()), expected);
+  for (const release of queue) await release();
+  assert.deepEqual(JSON.parse(store.value), expected);
+});
+
+test('failed restores leave pending edits intact and never leak imported records into a later save', async () => {
+  for (const failure of ['read', 'write', 'lock']) {
+    const store = storage(JSON.stringify({ counts: { 2: [3, 3] } }));
+    const locks = { request: (_name, callback) => callback() };
+    const { savedata } = load(null, store, locks);
+    store.failWrite = true;
+    savedata.saveCollectionState('3', board([7, 7]));
+    const before = savedata.getSavedataString();
+    store.failWrite = false;
+    load(null, store).savedata.saveCollectionState('4', board([7, 7, 3]));
+    const stored = store.value;
+    store.failRead = failure === 'read';
+    store.failWrite = failure === 'write';
+    if (failure === 'lock') locks.request = () => Promise.reject(new Error('unavailable'));
+    const records = { 5: [15, 15] };
+    await assert.rejects(savedata.restoreBackupData({ counts: records, compactCounts: records }));
+    assert.equal(store.value, stored);
+    assert.equal(savedata.getSavedataString(), before);
+
+    store.failRead = store.failWrite = false;
+    locks.request = (_name, callback) => callback();
+    savedata.saveCollectionState('3', board([7, 7]));
+    const expected = { 2: [3, 3], 3: [7, 7], 4: [7, 7, 3] };
+    assert.deepEqual(JSON.parse(store.value), { counts: expected, compactCounts: expected });
+  }
+});

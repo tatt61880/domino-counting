@@ -86,9 +86,10 @@ function main() {
               : path.resolve(distDir);
             const dependency = path.resolve(resolveDir, pathname);
 
+            // 別のWorkerからも参照されるファイルは、すでにリネーム済みの場合がある。
             if (
               !extsToHash.has(path.extname(dependency).toLowerCase()) ||
-              !fs.existsSync(dependency)
+              (!hashed.has(dependency) && !fs.existsSync(dependency))
             ) {
               throw new Error(`Missing worker dependency: ${url} in ${abs}`);
             }

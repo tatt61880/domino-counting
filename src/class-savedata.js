@@ -89,6 +89,15 @@
     return true;
   }
 
+  function mergeRecords(data, records) {
+    for (const [count, rows] of Object.entries(records.counts)) {
+      updateRecord(data.counts, count, rows, compareBits);
+    }
+    for (const [count, rows] of Object.entries(records.compactCounts)) {
+      updateRecord(data.compactCounts, count, rows, compareCompact);
+    }
+  }
+
   class Savedata {
     data = { counts: {}, compactCounts: {} };
     #pending = null;
@@ -102,22 +111,15 @@
     }
 
     // 別のタブの最新データに、このタブでまだ保存できていない変更だけを反映する。
-    #mergePending() {
+    #readLatest() {
       const data = readSavedata();
-      if (this.#pending) {
-        for (const [count, rows] of Object.entries(this.#pending.counts)) {
-          updateRecord(data.counts, count, rows, compareBits);
-        }
-        for (const [count, rows] of Object.entries(this.#pending.compactCounts)) {
-          updateRecord(data.compactCounts, count, rows, compareCompact);
-        }
-      }
-      this.data = data;
+      if (this.#pending) mergeRecords(data, this.#pending);
+      return data;
     }
 
     reload() {
       try {
-        this.#mergePending();
+        this.data = this.#readLatest();
         if (!this.#pending) elems.saveWarning.textContent = '';
         return true;
       } catch {
@@ -126,22 +128,30 @@
       }
     }
 
-    async #save() {
-      if (!this.#pending) return;
+    #write(backupData = null) {
       const write = () => {
-        if (!this.#pending) return;
-        this.#mergePending();
-        localStorage.setItem(LOCAL_STORAGE_KEY, this.getSavedataString());
+        if (!this.#pending && !backupData) return;
+        const data = this.#readLatest();
+        if (backupData) mergeRecords(data, backupData);
+        // 書き込みに失敗した復元内容が、その後の自動保存に混ざらないようにする。
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(data));
+        this.data = data;
         this.#pending = null;
         elems.saveWarning.textContent = '';
       };
+      // 通常の保存と復元で同じロックを使い、読み直しから書き込みまでをタブ間で直列化する。
+      if (window.navigator?.locks) return window.navigator.locks.request(LOCAL_STORAGE_KEY, write);
+      return write();
+    }
+
+    async restoreBackupData(backupData) {
+      return this.#write(backupData);
+    }
+
+    async #save() {
+      if (!this.#pending) return;
       try {
-        // 読み直しから書き込みまでをタブ間で直列化する。
-        if (window.navigator?.locks) {
-          await window.navigator.locks.request(LOCAL_STORAGE_KEY, write);
-        } else {
-          write();
-        }
+        await this.#write();
       } catch {
         elems.saveWarning.textContent = '記録を保存できません。画面を閉じると未保存の記録は失われます。';
       }
