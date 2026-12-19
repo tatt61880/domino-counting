@@ -5,6 +5,10 @@ html {
   touch-action: manipulation;
 }
 
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
 body {
   margin: 0;
   font-family: 'Kosugi Maru', Arial, 'Hiragino Sans', Meiryo, sans-serif;
@@ -55,18 +59,6 @@ header #version {
   font-weight: bold;
   color: #354e85;
   white-space: nowrap;
-}
-
-footer {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 26px;
-  font-size: 1rem;
-  font-weight: bold;
-  color: #354e85;
-  background-color: #c0cbff;
 }
 
 #main {
@@ -418,4 +410,88 @@ button:enabled.pressed,
 .help-body p {
   margin: 0.5em 0 0;
   color: #24354f;
+}
+
+footer {
+  line-height: 1.6;
+  color: #172849;
+  text-align: left;
+}
+
+#author-heading {
+  padding: 10px 12px;
+  margin: 0;
+  font-size: 1.2rem;
+  color: #000055;
+  background-color: #e8edff;
+}
+
+.profile,
+.profile-links {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 0.65em;
+}
+
+.profile {
+  row-gap: 4px;
+  align-items: center;
+  margin: 10px;
+}
+
+.profile-icon {
+  justify-self: end;
+}
+
+.profile-name {
+  margin: 0;
+  font-weight: bold;
+}
+
+.profile-links {
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  row-gap: 2px;
+  align-items: baseline;
+  margin: 0;
+  font-size: clamp(0.875rem, 4.5vw, 1rem);
+  line-height: 1.5;
+}
+
+.profile-links dt {
+  text-align: right;
+}
+
+.profile-links dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.8em;
+  align-items: baseline;
+  margin: 0;
+}
+
+.profile-links a[target='_blank'] {
+  display: inline-flex;
+  gap: 0.2em;
+  align-items: center;
+  max-width: 100%;
+  color: #244da5;
+  overflow-wrap: anywhere;
+  text-underline-offset: 0.15em;
+}
+
+.profile-links a[target='_blank']::after {
+  content: '↗';
+}
+
+@supports (mask: none) {
+  .profile-links a[target='_blank']::after {
+    flex: none;
+    width: 1em;
+    height: 1em;
+    content: '';
+    background-color: currentcolor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M12.5 9v5.5h-11v-11H7m0 5.5 7.5-7.5m-5.5 0h5.5V7' fill='none' stroke='black' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
 }
