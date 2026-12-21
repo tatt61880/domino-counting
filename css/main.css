@@ -23,7 +23,7 @@ body {
 #contents {
   display: flex;
   flex-direction: column;
-  width: min(100%, 500px);
+  width: min(100%, 600px);
   min-height: 100svh;
   margin: 0 auto;
   text-align: center;
