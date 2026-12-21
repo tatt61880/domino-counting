@@ -11,7 +11,7 @@ function setup() {
   const timers = new Map();
   let nextTimer = 0;
   const saved = [];
-  const elems = { result: {}, recordNotice: {}, notice: {}, numEven: {}, numOdd: {}, highlightIslands: { checked: false } };
+  const elems = { result: {}, saveBackup: {}, recordNotice: {}, notice: {}, numEven: {}, numOdd: {}, highlightIslands: { checked: false } };
   const app = { svg: {}, elems, savedata: { saveCollectionState: (...args) => saved.push(args) } };
   app.svg.createG = () => ({ children: [], appendChild(child) { this.children.push(child); } });
   app.svg.createRect = (_, attrs) => ({ type: 'rect', ...attrs });
@@ -34,6 +34,22 @@ function setup() {
   };
   return { app, workers, runStart, timers, saved };
 }
+
+test('backup waits for the latest collection calculation to finish', () => {
+  const { app, workers, runStart } = setup();
+  const { common, elems } = app;
+  common.updateResult();
+  assert.equal(elems.saveBackup.disabled, true);
+  runStart();
+  const staleResult = workers[0].onmessage;
+  common.states[0][0] = 1;
+  common.updateResult();
+  runStart();
+  staleResult({ data: { id: workers[0].message.id, ...analyze(workers[0].message.states) } });
+  assert.equal(elems.saveBackup.disabled, true);
+  complete(workers[1]);
+  assert.equal(elems.saveBackup.disabled, false);
+});
 
 test('rapid updates launch only the latest board', () => {
   const { app, workers, runStart } = setup();
@@ -116,10 +132,12 @@ test('restoring a completed count during debounce cancels the scheduled worker',
   common.updateResult(cached); runStart();
   assert.equal(workers.length, 1);
   assert.equal(elems.result.textContent, '1通り');
+  assert.equal(elems.saveBackup.disabled, false);
   common.states[0][0] = 1;
   common.updateResult(unfinished); runStart();
   assert.equal(workers.length, 2);
   assert.equal(elems.result.textContent, '計算中…');
+  assert.equal(elems.saveBackup.disabled, true);
   complete(workers[1]);
   assert.equal(common.getResult(), '0');
 });
@@ -202,6 +220,7 @@ test('failed and limited calculations clear previous colors', () => {
       ? { id: current.message.id, error: true }
       : { id: current.message.id, count: null, islands: [{ cells: [0, 1], count: null }] } });
     assert.equal(common.getAnalysis(), null, failure);
+    assert.equal(app.elems.saveBackup.disabled, false, failure);
     assert.equal(cellFills(common)[0], '#ffbb88', failure);
     assert.equal(fills(common.createImageG())[0], '#ffbb88', failure);
     common.updateResult(); runStart(); complete(workers[2]);

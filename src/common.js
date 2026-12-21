@@ -146,6 +146,9 @@
     app.elems.numEven.textContent = `×${numEven}`;
     app.elems.numOdd.textContent = `×${numOdd}`;
 
+    // コレクションに登録する標準サイズでは、計算の予約から結果の確定まで保存を待つ。
+    app.elems.saveBackup.disabled = cachedAnalysis === null && maxX === defaultMaxX && maxY === defaultMaxY;
+
     // 履歴の結果を使うときも、直前の盤面の計算を止めてから反映する。
     if (cachedAnalysis !== null) {
       applyResult(cachedAnalysis);
@@ -167,6 +170,7 @@
         } else {
           applyResult(summarize(data));
         }
+        app.elems.saveBackup.disabled = false;
         document.dispatchEvent(new Event('domino-result'));
       }
       try {

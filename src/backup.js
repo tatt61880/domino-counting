@@ -7,7 +7,7 @@
   const message = document.getElementById('backup-message');
   const question = document.getElementById('restore-question');
   const close = document.getElementById('backup-close');
-  const save = document.getElementById('save-backup');
+  const save = window.app.elems.saveBackup;
   const load = document.getElementById('load-backup');
   const input = document.getElementById('backup-file');
   const confirmation = document.getElementById('restore-confirm');

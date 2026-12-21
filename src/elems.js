@@ -17,6 +17,7 @@
     recordNotice: 'record-notice',
     notice: 'action-notice',
     saveWarning: 'save-warning',
+    saveBackup: 'save-backup',
 
     collections: {
       button: 'button-collections',
