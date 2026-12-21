@@ -38,6 +38,10 @@
 | [src/class-savedata.js](src/class-savedata.js) | コレクションの登録と保存 |
 | [src/backup.js](src/backup.js)、[src/backup-worker.js](src/backup-worker.js) | コレクションのバックアップ、復元前の検証と取り込み |
 
+## 作者欄のロゴ
+
+[X](https://about.x.com/ja/who-we-are/brand-toolkit)、[Bluesky](https://bsky.social/about/support/icons)、[GitHub](https://brand.github.com/foundations/logo) のロゴの権利は各社に帰属します。
+
 ## ローカルでの確認
 
 Web Workerを使うので、HTTPサーバ経由で開きます。リポジトリ直下で `python -m http.server 8000 --bind 127.0.0.1` を実行し、ブラウザで <http://127.0.0.1:8000/> を開いてください。
