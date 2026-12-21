@@ -603,6 +603,12 @@ footer,
 
 .profile-links dt {
   text-align: right;
+  text-rendering: geometricprecision;
+}
+
+.profile-links .former-name {
+  margin-inline-start: 0.1em;
+  font-size: 0.65em;
 }
 
 .profile-links dd {
