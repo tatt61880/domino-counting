@@ -116,7 +116,8 @@
     });
     document.getElementById('help-close').addEventListener('click', () => helpDialog.close());
     document.addEventListener('keydown', (event) => {
-      if (document.querySelector('dialog[open], #header-animation') || /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
+      if (document.querySelector('dialog[open], #header-animation')) return;
+      if (event.target !== elems.highlightIslands && /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
         event.preventDefault();
         if (event.shiftKey) redo();
