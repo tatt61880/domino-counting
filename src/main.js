@@ -84,6 +84,8 @@
       finishStroke();
       stopRepeat();
     });
+    window.matchMedia('(orientation: portrait)').addEventListener('change', stopRepeat);
+    window.screen.orientation?.addEventListener('change', stopRepeat);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) stopRepeat();
     });
@@ -159,6 +161,7 @@
   function stopRepeat() {
     if (!repeat) return;
     clearInterval(repeat.timer);
+    repeat.button.classList.remove('pressed');
     repeat = null;
   }
 
@@ -173,7 +176,7 @@
       button,
       (event) => {
         // キー操作や支援技術からの操作は受け付ける。
-        if (event?.detail && suppressClick) return;
+        if (suppressClick && (event?.detail || event?.pointerType)) return;
         action();
       },
       label,
@@ -182,15 +185,16 @@
     button.addEventListener('pointerdown', (event) => {
       if (event.button !== 0 || !event.isPrimary || unavailable()) return;
       stopRepeat();
-      suppressClick = false;
+      suppressClick = true;
+      // ボタンの外に指が移動しても長押しを続ける。
       button.setPointerCapture(event.pointerId);
       const timer = setInterval(() => {
         if (unavailable()) return stopRepeat();
-        suppressClick = true;
+        repeat.repeated = true;
         action();
         if (unavailable()) stopRepeat();
       }, 300);
-      repeat = { button, pointerId: event.pointerId, timer };
+      repeat = { button, pointerId: event.pointerId, timer, repeated: false };
     });
     button.addEventListener('pointermove', (event) => {
       if (isCurrent(event) && !event.buttons) stopRepeat();
@@ -199,7 +203,7 @@
       button.addEventListener(type, (event) => {
         if (!isCurrent(event)) return;
         // タッチでは click が押し始めの座標で届くことがあるので、離した位置で判定する。
-        if (type === 'pointerup' && !isInside(event)) suppressClick = true;
+        if (type === 'pointerup' && !repeat.repeated && isInside(event)) suppressClick = false;
         stopRepeat();
       });
     }
