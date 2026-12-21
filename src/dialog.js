@@ -47,10 +47,10 @@
   function showCollectionsDialog() {
     updateCollectionsDialog();
     elems.collections.dialog.showModal();
-    const { dialog, close } = elems.collections;
+    const { dialog, close, num } = elems.collections;
     dialog.scrollTop = 0;
-    // 高さが足りないときは先頭の操作欄にフォーカスを残す。
-    if (dialog.scrollHeight <= dialog.clientHeight) close.focus({ preventScroll: true });
+    // 高さが足りないときは、矢印キーで登録基準が変わらないように件数にフォーカスする。
+    (dialog.scrollHeight <= dialog.clientHeight ? close : num).focus({ preventScroll: true });
   }
 
   function updateCollectionsDialog() {
