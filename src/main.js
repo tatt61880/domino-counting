@@ -10,6 +10,7 @@
   let drawingState = null;
   let previous = null;
   let strokeBefore = null;
+  const historyLimit = 100;
   const undoStack = [];
   const redoStack = [];
   let repeat = null;
@@ -126,9 +127,12 @@
         else undo();
       }
     });
-    updateHistoryButtons();
-
-    update();
+    // WebKit では pagehide の時点で replaceState しても移動前の履歴に反映されない。
+    window.addEventListener(window.navigation?.currentEntry ? 'pagehide' : 'beforeunload', savePageState);
+    if (!restorePageState()) {
+      updateHistoryButtons();
+      update();
+    }
   }
 
   function setupHeader() {
@@ -306,7 +310,7 @@
 
   function remember(entry) {
     undoStack.push(entry);
-    if (undoStack.length > 100) undoStack.shift();
+    if (undoStack.length > historyLimit) undoStack.shift();
     redoStack.length = 0;
     updateHistoryButtons();
   }
@@ -338,13 +342,54 @@
     document.getElementById('redo').disabled = redoStack.length === 0;
   }
 
+  function boardString({ states }) {
+    return states.map((row) => row.join('')).join('-');
+  }
+
+  function savePageState() {
+    finishStroke();
+    stopRepeat();
+    // 計算結果は保存せず、復元した盤面を表示するときに再計算する。
+    const domino = {
+      board: boardString(common),
+      undo: undoStack.map(boardString),
+      redo: redoStack.map(boardString),
+      highlight: elems.highlightIslands.checked,
+    };
+    try {
+      const entry = window.navigation?.currentEntry;
+      if (entry) window.navigation.updateCurrentEntry({ state: { ...entry.getState(), domino } });
+      else history.replaceState({ ...history.state, domino }, '');
+    } catch (error) {
+      console.warn('盤面を履歴に保存できませんでした。', error);
+    }
+  }
+
+  function restorePageState() {
+    if (performance.getEntriesByType('navigation')[0]?.type !== 'back_forward') return false;
+    const saved = window.navigation?.currentEntry?.getState()?.domino ?? history.state?.domino;
+    if (!Array.isArray(saved?.undo) || !Array.isArray(saved.redo) || saved.undo.length + saved.redo.length > historyLimit) return false;
+    const valid = (text) => {
+      if (typeof text !== 'string') return false;
+      const rows = text.split('-');
+      return rows.length === common.maxY && rows.every((row) => row.length === common.maxX && /^[01]+$/.test(row));
+    };
+    if (![saved.board, ...saved.undo, ...saved.redo].every(valid)) return false;
+    const unpack = (text) => ({ states: text.split('-').map((row) => Array.from(row, Number)) });
+    undoStack.push(...saved.undo.map(unpack));
+    redoStack.push(...saved.redo.map(unpack));
+    elems.highlightIslands.checked = saved.highlight === true;
+    restore(unpack(saved.board));
+    return true;
+  }
+
   async function copyUrl() {
     const url = new URL(location.href);
     url.search = '';
     url.hash = '';
     if (common.maxX !== common.defaultMaxX) url.searchParams.set('w', common.maxX);
     if (common.maxY !== common.defaultMaxY) url.searchParams.set('h', common.maxY);
-    url.searchParams.set('s', common.states.map((row) => row.join('')).join('-'));
+    url.searchParams.set('s', boardString(common));
     try {
       await navigator.clipboard.writeText(url.href);
       elems.notice.textContent = 'URLをコピーしました';
