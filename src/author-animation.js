@@ -81,7 +81,7 @@
     ctx.restore();
   }
 
-  function drawT(ctx, helper, t, angle = 0) {
+  function drawT(ctx, helper, angle = 0) {
     ctx.save();
     ctx.rotate(angle);
     const edge = helper ? '#067d85' : '#193f87';
@@ -89,7 +89,6 @@
     color.addColorStop(0, helper ? '#2ad0d0' : '#78ace2');
     color.addColorStop(1, helper ? '#18babb' : '#528cc9');
     ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
     ctx.strokeStyle = edge;
     ctx.lineWidth = 0.064;
     ctx.fillStyle = color;
@@ -109,39 +108,7 @@
     ctx.fillRect(-0.51, -0.96, 0.02, 0.96);
     ctx.fillRect(0.49, -0.96, 0.02, 0.96);
     ctx.fillRect(-0.5, -0.01, 1, 0.02);
-
-    // 1枚目が降ってくると顔を下のマスへ避難させる。
-    const duck = step(t, 0.76, 1.1) * (1 - step(t, 5.12, 5.47));
-    const worried = !helper && t > 1.55 && t < 2.65;
-    const blush = t > 3.18 && t < 5.19;
-    ctx.translate(0, helper ? -0.5 : duck - 0.5);
-    ctx.rotate(-angle);
-    const size = 1 - 0.25 * duck;
-    ctx.scale(size, size);
-    ctx.strokeStyle = '#071b63';
-    ctx.lineWidth = 0.066;
-    for (const side of [-1, 1]) {
-      const x = side * mix(0.69, 0.28, duck) + (worried ? 0.045 : 0);
-      if (blush) disc(ctx, x + 0.1 * side, 0.11, 0.064, '#ffb5a5');
-      ctx.beginPath();
-      ctx.moveTo(x, -0.2);
-      ctx.lineTo(x, -0.04);
-      ctx.stroke();
-    }
-    ctx.beginPath();
-    ctx.moveTo(-0.15, 0.13);
-    ctx.quadraticCurveTo(0, worried ? -0.04 : 0.35, 0.15, 0.13);
-    ctx.stroke();
     ctx.restore();
-    if (worried) {
-      const r = 0.08 * arc(t, 1.68, 2.39);
-      const y = 0.42 + 0.7 * (t - 1.7);
-      ctx.fillStyle = '#35b9e5';
-      ctx.beginPath();
-      ctx.moveTo(-0.68, y - 2 * r);
-      ctx.arc(-0.68, y, r, -0.52, Math.PI + 0.52);
-      ctx.fill();
-    }
   }
 
   // 水色のTは頭の上から飛び出し、逆さになって右からはまり、最後は頭の上に戻る。
@@ -162,7 +129,7 @@
       ctx.translate(x - 0.92 * step(back, 0.4, 1) + 0.84 * arc(back, 0, 1), y - 1.57 * step(back, 0.16, 0.68) + 0.17 * arc(back, 0, 0.45));
     }
     ctx.scale(size, size);
-    drawT(ctx, true, t, angle);
+    drawT(ctx, true, angle);
     ctx.restore();
   }
 
@@ -196,7 +163,7 @@
     ctx.translate(0, -0.19 * bounce);
     ctx.save();
     ctx.translate(-slide + step(t, 5.29, 5.53), 0);
-    drawT(ctx, false, t);
+    drawT(ctx, false);
     ctx.restore();
     helperT(ctx, t);
 
