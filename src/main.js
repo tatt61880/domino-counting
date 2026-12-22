@@ -32,6 +32,11 @@
   function onloadApp() {
     elems.version.textContent = VERSION_TEXT;
     setupHeader();
+    const author = document.querySelector('.profile-icon');
+    author.disabled = false;
+    author.addEventListener('click', (event) => {
+      if (pointerId === null && !repeat && !document.getElementById('header-animation')) app.playAuthorAnimation(author, event.detail > 0);
+    });
     setupTouchFeedback();
 
     if (new URLSearchParams(location.search).has('backup')) {
@@ -141,7 +146,7 @@
     const icon = document.getElementById('app-icon');
     icon.disabled = false;
     icon.addEventListener('click', () => {
-      if (pointerId === null && !repeat) app.toggleHeaderAnimation(header, icon);
+      if (pointerId === null && !repeat && !document.querySelector('dialog[open]')) app.toggleHeaderAnimation(header, icon);
     });
 
     // 文字を拡大してタイトルが折り返しても、フォーカス先がヘッダーに隠れないようにする。

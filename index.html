@@ -22,6 +22,7 @@
 
   <script defer src="./src/dialog.js"></script>
   <script defer src="./src/header-animation.js"></script>
+  <script defer src="./src/author-animation.js"></script>
   <script defer src="./src/main.js"></script>
 </head>
 
@@ -259,10 +260,18 @@
       </div>
     </dialog>
 
+    <dialog id="author-animation" aria-label="T字は1つでは敷き詰められませんが、逆さのT字を組み合わせるとドミノ4枚で敷き詰められます">
+      <button id="author-animation-stop" type="button" aria-label="再生を止める">
+        <canvas aria-hidden="true"></canvas>
+      </button>
+    </dialog>
+
     <footer aria-labelledby="author-heading">
       <h2 id="author-heading">このツールの作者</h2>
       <div class="profile">
-        <img class="profile-icon" src="./images/tatt61880.png" width="56" height="56" alt="Tattアイコン">
+        <button type="button" class="profile-icon" aria-label="Tattの隠し芸を再生" aria-haspopup="dialog" disabled>
+          <img src="./images/tatt61880.png" width="56" height="56" alt="Tattアイコン" draggable="false">
+        </button>
         <p class="profile-name">Tatt（たっと）</p>
 
         <ul class="profile-links">
