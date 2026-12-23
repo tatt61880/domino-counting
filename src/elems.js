@@ -8,7 +8,6 @@
 
   const elems = new app.Elems({
     header: 'header',
-    version: 'version',
     numOdd: 'num-odd',
     numEven: 'num-even',
     svg: 'main-svg',

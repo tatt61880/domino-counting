@@ -38,6 +38,7 @@ header {
   display: flex;
   align-items: center;
   min-height: 42px;
+  color: #000055;
   text-align: left;
   background-color: #c0cbff;
   border: 1px solid #c0cbff;
@@ -53,7 +54,6 @@ header .title {
   margin: 0 6px;
   font-size: clamp(0.85rem, 4vw, 1.3rem);
   font-weight: bold;
-  color: #000055;
 }
 
 .page-title {
@@ -68,10 +68,10 @@ header .title {
   outline-offset: -2px;
 }
 
-header #version {
-  font-size: 0.75rem;
-  font-weight: bold;
-  color: #354e85;
+#version-info {
+  /* 幅の狭い画面でも、日付をタイトルより小さく保つ。 */
+  font-size: clamp(0.75rem, 3.75vw, 0.9rem);
+  font-weight: normal;
   white-space: nowrap;
 }
 

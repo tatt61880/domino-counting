@@ -1,6 +1,5 @@
 (function () {
   'use strict';
-  const VERSION_TEXT = 'v' + '2026.12.12';
 
   const app = window.app;
   const elems = app.elems;
@@ -30,7 +29,6 @@
   // ==========================================================================
 
   function onloadApp() {
-    elems.version.textContent = VERSION_TEXT;
     setupHeader();
     const author = document.querySelector('.profile-icon');
     author.disabled = false;
