@@ -197,10 +197,11 @@
       angles[3] =
         q < 1 ? quarterTurn * (0.7 * q + 0.3 * q * q) : quarterTurn - 0.046 * Math.abs(sin(14 * (q - 1))) * Math.exp(-7 * (q - 1));
     }
-    // 前の牌の先端が次の牌の裏面に触れ続けるよう、傾きを逆順に求める。
+    // 隣の牌に触れる角は、2枚が平行になると先に倒れた牌の先端から次の牌の根元へ移る。
     for (let i = k - 1; i >= 0; i--) {
       const next = angles[i + 1];
-      angles[i] = next + Math.asin((spacing * cos(next) - thickness) / tileLength);
+      const gap = spacing * cos(next) - thickness;
+      angles[i] = gap >= 0 ? next + Math.asin(gap / tileLength) : Math.atan2(spacing - thickness * cos(next), thickness * sin(next));
     }
     return angles;
   }
