@@ -396,17 +396,22 @@
         const c = cos(theta);
         const pivot = (i - 1.5) * spacing + 0.15 - 0.97 * travel;
         const group = [pivot + (tileLength * s - thickness * c) / 2, 0, (tileLength * c + thickness * s) / 2];
-        const base = [x, y, thickness / 2 + lift * 0.52];
+        // 2枚を回すときは、隣の牌に差しかかる前に厚みの分だけ持ち上げる。
+        const base = [x, y, thickness / 2 + Math.min(0.52, 2.6 * lift)];
         const alignment = reducedMotion ? 0 : step(t, 490 + 42 * i, 1094 + 42 * i) * (1 - step(t, 2440 + 45 * i, 3085 + 45 * i));
         const center = base.map((v, k) => mix(v, group[k], alignment));
         const angle = mix(quarterTurn, theta, alignment);
-        center[2] += sin(pi * alignment) * (0.63 + (i % 2) * 0.65);
-        return makeTile(i, center, yaw * (1 - alignment), angle, lift);
+        // 整列と敷き詰めの間は手前と奥に分かれ、左の牌ほど高い軌道を通る。
+        const arc = sin(pi * alignment);
+        center[1] += arc * (y < 0 ? -0.5 : 0.5);
+        center[2] += arc * 0.4 * (4 - i);
+        return makeTile(i, center, yaw * (1 - alignment ** 2), angle, lift);
       });
       if (show > 0) {
         ctx.save();
         ctx.globalAlpha = show;
-        tiles.sort((a, b) => dot(a.center, camera.eye) - dot(b.center, camera.eye));
+        // 重なるときは左の牌が手前。敷き詰めを回転するときは持ち上げた2枚を最後に描く。
+        tiles.sort((a, b) => a.lift - b.lift || b.i - a.i);
         for (const item of tiles) drawShadow(item, camera);
         for (const item of tiles) drawTile(item, camera, reducedMotion ? 0 : step(t, 490, 950) * (1 - step(t, 2740, 3220)));
         ctx.restore();
