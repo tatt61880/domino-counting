@@ -6,12 +6,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { analyze } = require('../src/counting.js');
 
-function setup() {
+function setup(search = '') {
   const workers = [];
   const timers = new Map();
   let nextTimer = 0;
   const saved = [];
-  const elems = { result: {}, saveBackup: {}, recordNotice: {}, notice: {}, numEven: {}, numOdd: {}, highlightIslands: { checked: false } };
+  const elems = {
+    result: {}, saveBackup: { disabled: false }, recordNotice: {}, notice: {}, numEven: {}, numOdd: {}, highlightIslands: { checked: false },
+  };
   const app = { svg: {}, elems, savedata: { saveCollectionState: (...args) => saved.push(args) } };
   app.svg.createG = () => ({ children: [], appendChild(child) { this.children.push(child); } });
   app.svg.createRect = (_, attrs) => ({ type: 'rect', ...attrs });
@@ -22,7 +24,7 @@ function setup() {
     postMessage(message) { this.message = structuredClone(message); }
   }
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../src/common.js'), 'utf8'), {
-    window: { app }, location: { search: '' }, URLSearchParams, console, Worker,
+    window: { app }, location: { search }, URLSearchParams, console, Worker,
     setTimeout: (callback, delay) => { const id = ++nextTimer; timers.set(id, { callback, delay }); return id; },
     clearTimeout: (id) => timers.delete(id),
     document: { dispatchEvent() {} }, Event: class {},
@@ -35,20 +37,61 @@ function setup() {
   return { app, workers, runStart, timers, saved };
 }
 
-test('backup waits for the latest collection calculation to finish', () => {
+test('backup stays clickable while waiting for the latest collection calculation', () => {
   const { app, workers, runStart } = setup();
   const { common, elems } = app;
   common.updateResult();
-  assert.equal(elems.saveBackup.disabled, true);
+  assert.equal(common.isCollectionPending(), true);
+  assert.equal(elems.saveBackup.disabled, false);
   runStart();
   const staleResult = workers[0].onmessage;
   common.states[0][0] = 1;
   common.updateResult();
   runStart();
   staleResult({ data: { id: workers[0].message.id, ...analyze(workers[0].message.states) } });
-  assert.equal(elems.saveBackup.disabled, true);
-  complete(workers[1]);
+  assert.equal(common.isCollectionPending(), true);
   assert.equal(elems.saveBackup.disabled, false);
+  complete(workers[1]);
+  assert.equal(common.isCollectionPending(), false);
+  assert.equal(elems.saveBackup.disabled, false);
+});
+
+test('clicking backup during calculation shows a notice without starting a download', () => {
+  const { app } = setup();
+  const elements = { 'save-backup': app.elems.saveBackup };
+  const document = {
+    getElementById(id) {
+      return elements[id] ??= {
+        addEventListener() {},
+        focus() {},
+        classList: { toggle() {} },
+        showModal() { this.open = true; },
+      };
+    },
+  };
+  const save = app.elems.saveBackup;
+  save.addEventListener = (type, listener) => { save[type] = listener; };
+  let reloads = 0;
+  app.savedata.reload = () => { reloads++; return true; };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../src/backup.js'), 'utf8'), { window: { app }, document });
+
+  app.common.updateResult();
+  assert.ok(!elements['backup-dialog'].open);
+  save.click();
+  assert.equal(elements['backup-dialog'].open, true);
+  assert.equal(elements['backup-dialog-title'].textContent, '現在の盤面の通り数を計算中です');
+  assert.match(elements['backup-message'].textContent, /もう一度/);
+  assert.equal(reloads, 0);
+});
+
+test('calculations outside the collection board do not delay backup', () => {
+  for (const search of ['?w=8', '?h=5']) {
+    const { app, runStart } = setup(search);
+    app.common.updateResult();
+    assert.equal(app.common.isCollectionPending(), false);
+    runStart();
+    assert.equal(app.common.isCollectionPending(), false);
+  }
 });
 
 test('rapid updates launch only the latest board', () => {
@@ -132,12 +175,12 @@ test('restoring a completed count during debounce cancels the scheduled worker',
   common.updateResult(cached); runStart();
   assert.equal(workers.length, 1);
   assert.equal(elems.result.textContent, '1通り');
-  assert.equal(elems.saveBackup.disabled, false);
+  assert.equal(common.isCollectionPending(), false);
   common.states[0][0] = 1;
   common.updateResult(unfinished); runStart();
   assert.equal(workers.length, 2);
   assert.equal(elems.result.textContent, '計算中…');
-  assert.equal(elems.saveBackup.disabled, true);
+  assert.equal(common.isCollectionPending(), true);
   complete(workers[1]);
   assert.equal(common.getResult(), '0');
 });
@@ -220,7 +263,7 @@ test('failed and limited calculations clear previous colors', () => {
       ? { id: current.message.id, error: true }
       : { id: current.message.id, count: null, islands: [{ cells: [0, 1], count: null }] } });
     assert.equal(common.getAnalysis(), null, failure);
-    assert.equal(app.elems.saveBackup.disabled, false, failure);
+    assert.equal(common.isCollectionPending(), false, failure);
     assert.equal(cellFills(common)[0], '#ffbb88', failure);
     assert.equal(fills(common.createImageG())[0], '#ffbb88', failure);
     common.updateResult(); runStart(); complete(workers[2]);

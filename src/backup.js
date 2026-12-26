@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const { savedata } = window.app;
+  const { common, savedata } = window.app;
   const dialog = document.getElementById('backup-dialog');
   const title = document.getElementById('backup-dialog-title');
   const message = document.getElementById('backup-message');
@@ -47,6 +47,10 @@
 
   save.addEventListener('click', () => {
     opener = save;
+    if (common.isCollectionPending()) {
+      showMessage('現在の盤面の通り数を計算中です', '計算が終わったら、もう一度お試しください。');
+      return;
+    }
     save.querySelector('.file-arrow').classList.toggle('flipped');
     try {
       const partial = !savedata.reload();

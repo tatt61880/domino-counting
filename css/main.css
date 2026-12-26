@@ -574,11 +574,6 @@ button:enabled.pressed,
   gap: 8px;
 }
 
-#save-backup:disabled .backup-ready,
-#save-backup:enabled .backup-wait {
-  display: none;
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .file-arrow {
     transform-origin: center;

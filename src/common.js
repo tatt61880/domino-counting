@@ -93,6 +93,7 @@
   let requestId = 0;
   let timeout;
   let startTimer;
+  let collectionPending = false;
   let analysis = null;
   // 再計算中もマスの色を保つため、表示には前回確定した判定を使う。
   let colorAnalysis = null;
@@ -147,7 +148,7 @@
     app.elems.numOdd.textContent = `×${numOdd}`;
 
     // コレクションに登録する標準サイズでは、計算の予約から結果の確定まで保存を待つ。
-    app.elems.saveBackup.disabled = cachedAnalysis === null && maxX === defaultMaxX && maxY === defaultMaxY;
+    collectionPending = cachedAnalysis === null && maxX === defaultMaxX && maxY === defaultMaxY;
 
     // 履歴の結果を使うときも、直前の盤面の計算を止めてから反映する。
     if (cachedAnalysis !== null) {
@@ -170,7 +171,7 @@
         } else {
           applyResult(summarize(data));
         }
-        app.elems.saveBackup.disabled = false;
+        collectionPending = false;
         document.dispatchEvent(new Event('domino-result'));
       }
       try {
@@ -194,6 +195,7 @@
 
   common.getResult = () => analysis?.count ?? null;
   common.getAnalysis = () => analysis;
+  common.isCollectionPending = () => collectionPending;
 
   // 画像には現在の盤面で確定した判定だけを使い、未確定のマスは通常色で描く。
   common.createImageG = () => createStatesG(states, blockSize, analysis);
