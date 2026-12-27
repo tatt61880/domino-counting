@@ -44,6 +44,10 @@ header {
   border: 1px solid #c0cbff;
 }
 
+header:has(.page-title[href]) {
+  border-bottom-color: white;
+}
+
 header .flex {
   display: flex;
   align-items: center;
