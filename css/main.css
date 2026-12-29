@@ -9,6 +9,10 @@ html:has(dialog[open]) {
   overflow: hidden;
 }
 
+html:has(.breadcrumbs :focus) {
+  scroll-padding-top: var(--header-height, 42px);
+}
+
 body {
   margin: 0;
   font-family: 'Kosugi Maru', Arial, 'Hiragino Sans', Meiryo, sans-serif;
