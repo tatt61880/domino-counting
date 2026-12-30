@@ -621,11 +621,17 @@ footer,
 
 .profile-icon {
   width: 56px;
-  height: 56px;
+  height: auto;
   padding: 0;
   background: white;
   border: 0;
   border-radius: 0;
+}
+
+.profile-icon img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 #author-animation,
@@ -676,6 +682,17 @@ footer,
   margin: 0;
   line-height: 1.5;
   list-style: none;
+}
+
+@media (width > 42em) {
+  .profile-icon {
+    grid-row: span 2;
+    width: 100px;
+  }
+
+  .profile-links {
+    grid-column: 2;
+  }
 }
 
 /* 2つ目以降のリンクは、折り返してもアカウント名の左端にそろえる。 */
