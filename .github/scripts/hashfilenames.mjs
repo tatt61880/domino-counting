@@ -34,14 +34,11 @@ function processHtml(filePath, mapping) {
   let html = fs.readFileSync(filePath, 'utf8');
 
   // src/href の値だけを置換
-  html = html.replace(
-    /\b(src|href)\s*=\s*(["'])([^"']+)\2/gi,
-    (m, attr, quote, url) => {
-      const [base, tail = ''] = url.split(/(?=[?#])/);
-      const replaced = mapping.get(base) || base;
-      return `${attr}=${quote}${replaced}${tail}${quote}`;
-    }
-  );
+  html = html.replace(/\b(src|href)\s*=\s*(["'])([^"']+)\2/gi, (m, attr, quote, url) => {
+    const [base, tail = ''] = url.split(/(?=[?#])/);
+    const replaced = mapping.get(base) || base;
+    return `${attr}=${quote}${replaced}${tail}${quote}`;
+  });
 
   fs.writeFileSync(filePath, html, 'utf8');
 }
@@ -71,38 +68,27 @@ function main() {
       // 依存先を先に処理し、参照を書き換えてから呼び出し元をハッシュ化。
       const source = buf
         .toString('utf8')
-        .replace(
-          /(\bnew Worker\(\s*|\b(?:self\.)?importScripts\(\s*)(['"])([^'"]+)\2/g,
-          (match, prefix, quote, url) => {
-            if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|\/)/i.test(url)) {
-              return match;
-            }
-
-            const split = url.search(/[?#]/);
-            const pathname = split < 0 ? url : url.slice(0, split);
-            const tail = split < 0 ? '' : url.slice(split);
-            const resolveDir = prefix.includes('importScripts')
-              ? path.dirname(abs)
-              : path.resolve(distDir);
-            const dependency = path.resolve(resolveDir, pathname);
-
-            // 別のWorkerからも参照されるファイルは、すでにリネーム済みの場合がある。
-            if (
-              !extsToHash.has(path.extname(dependency).toLowerCase()) ||
-              (!hashed.has(dependency) && !fs.existsSync(dependency))
-            ) {
-              throw new Error(`Missing worker dependency: ${url} in ${abs}`);
-            }
-
-            const renamed = hashAsset(dependency);
-            const relative = path
-              .relative(resolveDir, renamed)
-              .split(path.sep)
-              .join('/');
-
-            return `${prefix}${quote}./${relative}${tail}${quote}`;
+        .replace(/(\bnew Worker\(\s*|\b(?:self\.)?importScripts\(\s*)(['"])([^'"]+)\2/g, (match, prefix, quote, url) => {
+          if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|\/)/i.test(url)) {
+            return match;
           }
-        );
+
+          const split = url.search(/[?#]/);
+          const pathname = split < 0 ? url : url.slice(0, split);
+          const tail = split < 0 ? '' : url.slice(split);
+          const resolveDir = prefix.includes('importScripts') ? path.dirname(abs) : path.resolve(distDir);
+          const dependency = path.resolve(resolveDir, pathname);
+
+          // 別のWorkerからも参照されるファイルは、すでにリネーム済みの場合がある。
+          if (!extsToHash.has(path.extname(dependency).toLowerCase()) || (!hashed.has(dependency) && !fs.existsSync(dependency))) {
+            throw new Error(`Missing worker dependency: ${url} in ${abs}`);
+          }
+
+          const renamed = hashAsset(dependency);
+          const relative = path.relative(resolveDir, renamed).split(path.sep).join('/');
+
+          return `${prefix}${quote}./${relative}${tail}${quote}`;
+        });
 
       buf = Buffer.from(source);
     }

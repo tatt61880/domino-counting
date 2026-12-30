@@ -49,3 +49,4 @@
 Web Workerを使うので、HTTPサーバ経由で開きます。リポジトリ直下で `python -m http.server 8000 --bind 127.0.0.1` を実行し、ブラウザで <http://127.0.0.1:8000/> を開いてください。
 
 Node.jsとnpmで `npm ci` を実行した後、`npm test` で数え上げ・記録・Workerの動作を確認できます。`npm run lint` はコードの検査に加えて自動修正・整形も行います。
+`npm run lint:check` はファイルを書き換えずに検査します。GitHub Pages には、整形チェックを含む検査に合格したコミットだけを公開します。
