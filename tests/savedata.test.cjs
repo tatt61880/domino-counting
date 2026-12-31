@@ -22,7 +22,13 @@ function storage(initial = null) {
 function load(initial, localStorage = storage(initial), locks) {
   const elems = { recordNotice: {}, saveWarning: {}, collections: { dialog: { open: false } } };
   const app = { elems, common: { maxX: 7, maxY: 6, defaultMaxX: 7, defaultMaxY: 6 } };
-  const window = { app, navigator: { locks }, addEventListener(type, handler) { app[type] = handler; } };
+  const window = {
+    app,
+    navigator: { locks },
+    addEventListener(type, handler) {
+      app[type] = handler;
+    },
+  };
   vm.runInNewContext(source, { window, localStorage });
   return app;
 }
@@ -92,14 +98,24 @@ test('empty collections and zero tilings produce no pages, including legacy data
 
 test('both collections reject damaged boards and keys without losing valid records', () => {
   const invalid = {
-    '01': [3], '-1': [3], '9007199254740991': [3], 4: null, 5: [], 6: [128], 7: [-1],
-    8: [0.5], 9: ['3'], 10: [1, 2, 3, 4, 5, 6, 7], 11: {},
+    '01': [3],
+    '-1': [3],
+    9007199254740991: [3],
+    4: null,
+    5: [],
+    6: [128],
+    7: [-1],
+    8: [0.5],
+    9: ['3'],
+    10: [1, 2, 3, 4, 5, 6, 7],
+    11: {},
   };
   const counts = { ...invalid, 1: [0], 2: [3, 3] };
   const compactCounts = { ...invalid, 1: null, 2: [0, 3, 3] };
   const { savedata } = load(JSON.stringify({ counts, compactCounts }));
   assert.deepEqual(JSON.parse(savedata.getSavedataString()), {
-    counts: { 1: [0], 2: [3, 3] }, compactCounts: { 1: [0], 2: [0, 3, 3] },
+    counts: { 1: [0], 2: [3, 3] },
+    compactCounts: { 1: [0], 2: [0, 3, 3] },
   });
   for (const invalidCollection of [null, [], 'broken']) {
     const app = load(JSON.stringify({ counts, compactCounts: invalidCollection }));

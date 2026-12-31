@@ -12,26 +12,56 @@ function setup(search = '') {
   let nextTimer = 0;
   const saved = [];
   const elems = {
-    result: {}, saveBackup: { disabled: false }, recordNotice: {}, notice: {}, numEven: {}, numOdd: {}, highlightIslands: { checked: false },
+    result: {},
+    saveBackup: { disabled: false },
+    recordNotice: {},
+    notice: {},
+    numEven: {},
+    numOdd: {},
+    highlightIslands: { checked: false },
   };
   const app = { svg: {}, elems, savedata: { saveCollectionState: (...args) => saved.push(args) } };
-  app.svg.createG = () => ({ children: [], appendChild(child) { this.children.push(child); } });
+  app.svg.createG = () => ({
+    children: [],
+    appendChild(child) {
+      this.children.push(child);
+    },
+  });
   app.svg.createRect = (_, attrs) => ({ type: 'rect', ...attrs });
   app.svg.createLine = () => ({ type: 'line', setAttribute() {} });
   class Worker {
-    constructor() { this.terminated = false; workers.push(this); }
-    terminate() { this.terminated = true; }
-    postMessage(message) { this.message = structuredClone(message); }
+    constructor() {
+      this.terminated = false;
+      workers.push(this);
+    }
+    terminate() {
+      this.terminated = true;
+    }
+    postMessage(message) {
+      this.message = structuredClone(message);
+    }
   }
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../src/common.js'), 'utf8'), {
-    window: { app }, location: { search }, URLSearchParams, console, Worker,
-    setTimeout: (callback, delay) => { const id = ++nextTimer; timers.set(id, { callback, delay }); return id; },
+    window: { app },
+    location: { search },
+    URLSearchParams,
+    console,
+    Worker,
+    setTimeout: (callback, delay) => {
+      const id = ++nextTimer;
+      timers.set(id, { callback, delay });
+      return id;
+    },
     clearTimeout: (id) => timers.delete(id),
-    document: { dispatchEvent() {} }, Event: class {},
+    document: { dispatchEvent() {} },
+    Event: class {},
   });
   const runStart = () => {
     for (const [id, timer] of [...timers]) {
-      if (timer.delay === 40) { timers.delete(id); timer.callback(); }
+      if (timer.delay === 40) {
+        timers.delete(id);
+        timer.callback();
+      }
     }
   };
   return { app, workers, runStart, timers, saved };
@@ -61,18 +91,25 @@ test('clicking backup during calculation shows a notice without starting a downl
   const elements = { 'save-backup': app.elems.saveBackup };
   const document = {
     getElementById(id) {
-      return elements[id] ??= {
+      return (elements[id] ??= {
         addEventListener() {},
         focus() {},
         classList: { toggle() {} },
-        showModal() { this.open = true; },
-      };
+        showModal() {
+          this.open = true;
+        },
+      });
     },
   };
   const save = app.elems.saveBackup;
-  save.addEventListener = (type, listener) => { save[type] = listener; };
+  save.addEventListener = (type, listener) => {
+    save[type] = listener;
+  };
   let reloads = 0;
-  app.savedata.reload = () => { reloads++; return true; };
+  app.savedata.reload = () => {
+    reloads++;
+    return true;
+  };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../src/backup.js'), 'utf8'), { window: { app }, document });
 
   app.common.updateResult();
@@ -126,11 +163,14 @@ test('restoring a completed zero count cancels pending work and restores the mat
   const { common, elems } = app;
   elems.highlightIslands.checked = true;
   common.states[0][0] = 1;
-  common.updateResult(); runStart(); complete(workers[0]);
+  common.updateResult();
+  runStart();
+  complete(workers[0]);
   const cached = common.getAnalysis();
 
   common.states[0][1] = 1;
-  common.updateResult(); runStart();
+  common.updateResult();
+  runStart();
   const stale = workers[1].onmessage;
   common.states[0][1] = 0;
   common.updateResult(cached);
@@ -151,7 +191,9 @@ test('highlighting survives byte boundaries and switching colors on after restor
   common.states[1].splice(0, 3, 1, 1, 1);
   common.states[3].splice(0, 2, 1, 1);
   common.states[5][6] = 1;
-  common.updateResult(); runStart(); complete(workers[0]);
+  common.updateResult();
+  runStart();
+  complete(workers[0]);
   const cached = common.getAnalysis();
   assert.deepEqual(Array.from(cached.invalidCells), [0x80, 3, 0, 0, 0, 2]);
   common.updateResult(cached);
@@ -165,19 +207,23 @@ test('highlighting survives byte boundaries and switching colors on after restor
 test('restoring a completed count during debounce cancels the scheduled worker', () => {
   const { app, workers, runStart } = setup();
   const { common, elems } = app;
-  common.updateResult(); runStart(); complete(workers[0]);
+  common.updateResult();
+  runStart();
+  complete(workers[0]);
   const cached = common.getAnalysis();
   assert.equal(cached.invalidCells, null);
   common.states[0][0] = 1;
   common.updateResult();
   const unfinished = common.getAnalysis();
   common.states[0][0] = 0;
-  common.updateResult(cached); runStart();
+  common.updateResult(cached);
+  runStart();
   assert.equal(workers.length, 1);
   assert.equal(elems.result.textContent, '1通り');
   assert.equal(common.isCollectionPending(), false);
   common.states[0][0] = 1;
-  common.updateResult(unfinished); runStart();
+  common.updateResult(unfinished);
+  runStart();
   assert.equal(workers.length, 2);
   assert.equal(elems.result.textContent, '計算中…');
   assert.equal(common.isCollectionPending(), true);
@@ -189,7 +235,9 @@ test('island highlighting is opt-in and also controls exported colors without re
   const { app, workers, runStart, saved } = setup();
   const { common, elems } = app;
   common.states[0].splice(0, 4, 1, 1, 0, 1);
-  common.updateResult(); runStart(); complete(workers[0]);
+  common.updateResult();
+  runStart();
+  complete(workers[0]);
   for (const enabled of [false, true, false]) {
     elems.highlightIslands.checked = enabled;
     const colors = ['#ffbb88', '#ffaa88', 'none', enabled ? '#aaaac4' : '#ffaa88'];
@@ -206,7 +254,9 @@ test('island colors remain until the latest calculation completes, while edits a
   const { common } = app;
   app.elems.highlightIslands.checked = true;
   common.states[0].splice(0, 3, 1, 1, 1);
-  common.updateResult(); runStart(); complete(workers[0]);
+  common.updateResult();
+  runStart();
+  complete(workers[0]);
   assert.deepEqual(cellFills(common).slice(0, 4), ['#c9c9dc', '#aaaac4', '#c9c9dc', 'none']);
 
   common.states[0][2] = 0;
@@ -233,13 +283,17 @@ test('interrupted calculations cannot replace the retained island colors', () =>
   const { common } = app;
   app.elems.highlightIslands.checked = true;
   common.states[0][0] = 1;
-  common.updateResult(); runStart(); complete(workers[0]);
+  common.updateResult();
+  runStart();
+  complete(workers[0]);
   common.states[0][1] = 1;
-  common.updateResult(); runStart();
+  common.updateResult();
+  runStart();
   const old = workers[1];
   const staleResult = old.onmessage;
   common.states[0][2] = 1;
-  common.updateResult(); runStart();
+  common.updateResult();
+  runStart();
   staleResult({ data: { id: old.message.id, ...analyze(old.message.states) } });
   assert.equal(app.elems.result.textContent, '計算中…');
   assert.equal(cellFills(common)[0], '#c9c9dc');
@@ -253,41 +307,55 @@ test('failed and limited calculations clear previous colors', () => {
     const { common } = app;
     app.elems.highlightIslands.checked = true;
     common.states[0][0] = 1;
-    common.updateResult(); runStart(); complete(workers[0]);
+    common.updateResult();
+    runStart();
+    complete(workers[0]);
     common.states[0][1] = 1;
-    common.updateResult(); runStart();
+    common.updateResult();
+    runStart();
     const current = workers[1];
     if (failure === 'error') current.onerror();
     else if (failure === 'timeout') [...timers.values()].find((timer) => timer.delay === 5000).callback();
-    else current.onmessage({ data: failure === 'worker-error'
-      ? { id: current.message.id, error: true }
-      : { id: current.message.id, count: null, islands: [{ cells: [0, 1], count: null }] } });
+    else
+      current.onmessage({
+        data:
+          failure === 'worker-error'
+            ? { id: current.message.id, error: true }
+            : { id: current.message.id, count: null, islands: [{ cells: [0, 1], count: null }] },
+      });
     assert.equal(common.getAnalysis(), null, failure);
     assert.equal(common.isCollectionPending(), false, failure);
     assert.equal(cellFills(common)[0], '#ffbb88', failure);
     assert.equal(fills(common.createImageG())[0], '#ffbb88', failure);
-    common.updateResult(); runStart(); complete(workers[2]);
+    common.updateResult();
+    runStart();
+    complete(workers[2]);
     assert.deepEqual(cellFills(common).slice(0, 2), ['#ffbb88', '#ffaa88']);
   }
 });
 
 test('stale worker error, timeout and result cannot stop or overwrite a newer calculation', () => {
   const { app, workers, runStart, timers, saved } = setup();
-  app.common.updateResult(); runStart();
+  app.common.updateResult();
+  runStart();
   const old = workers[0];
   const error = old.onerror;
   const result = old.onmessage;
   const timeout = [...timers.values()].find((timer) => timer.delay === 5000).callback;
   app.common.states[0][0] = 1;
-  app.common.updateResult(); runStart();
+  app.common.updateResult();
+  runStart();
   const current = workers[1];
-  error(); timeout(); result({ data: { id: old.message.id, count: '999' } });
+  error();
+  timeout();
+  result({ data: { id: old.message.id, count: '999' } });
   assert.equal(current.terminated, false);
   assert.equal(app.elems.result.textContent, '計算中…');
   assert.equal(saved.length, 0);
   current.onmessage({ data: { id: current.message.id, count: '0', islands: [] } });
   assert.equal(app.elems.result.textContent, '0通り');
   assert.equal(saved.length, 1);
-  error(); timeout();
+  error();
+  timeout();
   assert.equal(app.elems.result.textContent, '0通り');
 });

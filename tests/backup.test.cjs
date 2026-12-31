@@ -8,7 +8,13 @@ const source = fs.readFileSync(require('node:path').join(__dirname, '../src/back
 
 function read(file) {
   let result;
-  const self = { importScripts() {}, analyzeDomino: analyze, postMessage(value) { result = structuredClone(value); } };
+  const self = {
+    importScripts() {},
+    analyzeDomino: analyze,
+    postMessage(value) {
+      result = structuredClone(value);
+    },
+  };
   vm.runInNewContext(source, { self });
   self.onmessage({ data: typeof file === 'string' ? file : JSON.stringify(file) });
   return result;
@@ -29,13 +35,30 @@ test('clipboard backups support both the original and the two-criterion formats'
 });
 
 test('wrong files, damaged rows or a wrong tiling count reject the entire import', () => {
-  for (const invalid of ['broken', null, [], {}, { yyyymmdd: '20261219', backupData: { steps: {} } },
-    { backupData: { counts: {} } }, { counts: [] }, { counts: {}, compactCounts: null }]) {
+  for (const invalid of [
+    'broken',
+    null,
+    [],
+    {},
+    { yyyymmdd: '20261219', backupData: { steps: {} } },
+    { backupData: { counts: {} } },
+    { counts: [] },
+    { counts: {}, compactCounts: null },
+  ]) {
     assert.equal(read(invalid), null);
   }
   const valid = { 1: [0], 2: [3, 3] };
-  for (const entry of [{ '02': [3, 3] }, { 2: [7, 7] }, { 1: [] }, { 1: [128] }, { 1: [-1] }, { 1: [0.5] },
-    { 1: ['3'] }, { 1: null }, { 1: [0, 0, 0, 0, 0, 0, 0] }]) {
+  for (const entry of [
+    { '02': [3, 3] },
+    { 2: [7, 7] },
+    { 1: [] },
+    { 1: [128] },
+    { 1: [-1] },
+    { 1: [0.5] },
+    { 1: ['3'] },
+    { 1: null },
+    { 1: [0, 0, 0, 0, 0, 0, 0] },
+  ]) {
     const damaged = { ...valid, ...entry };
     assert.equal(read({ counts: damaged, compactCounts: valid }), null);
     assert.equal(read({ counts: valid, compactCounts: damaged }), null);
