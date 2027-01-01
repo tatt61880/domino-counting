@@ -121,7 +121,7 @@ header .title {
   transform: translateX(-50%);
 }
 
-:is(#main, #collection-backup, footer) :is(button, input, textarea),
+:is(#main, footer) :is(button, input, textarea),
 #backup-heading,
 #author-heading,
 footer a {
@@ -131,6 +131,7 @@ footer a {
 #main {
   display: grid;
   flex: 1;
+  grid-template-rows: 1fr auto;
   align-items: center;
 }
 

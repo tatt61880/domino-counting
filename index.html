@@ -66,8 +66,11 @@
       </ol>
     </nav>
 
-    <div id="main">
+    <main id="main">
       <div id="main-inner">
+        <noscript>
+          <p>このツールを利用するには、JavaScriptを有効にしてください。</p>
+        </noscript>
         <div id="board-heading">
           <div id="cell-counts">
             <svg class="block-svg">
@@ -155,7 +158,31 @@
           <div id="save-warning"></div>
         </div>
       </div>
-    </div>
+
+      <section id="collection-backup" aria-labelledby="backup-heading">
+        <h2 id="backup-heading">コレクションのバックアップ</h2>
+        <div class="backup-inner">
+          <p>2つの登録基準（ビット列・マス数）の記録が、<br>1つのファイルにまとめて保存されます。</p>
+          <div id="backup-actions" class="backup-buttons">
+            <button id="save-backup" type="button">
+              <span>ファイルへの<br>バックアップ</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M7 3h8l4 4v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM15 3v4h4" />
+                <path class="file-arrow" d="M12 9v8 M9.5 14.5L12 17l2.5-2.5" />
+              </svg>
+            </button>
+            <button id="load-backup" type="button">
+              <span>ファイルから<br>復元</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M7 3h8l4 4v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM15 3v4h4" />
+                <path class="file-arrow" d="M12 17V9 M9.5 11.5L12 9l2.5 2.5" />
+              </svg>
+            </button>
+          </div>
+          <input id="backup-file" type="file" accept=".json,.txt,application/json,text/plain" hidden>
+        </div>
+      </section>
+    </main>
 
     <dialog id="dialog-collections">
       <div id="dialog-collections-div">
@@ -234,30 +261,6 @@
         <p>「URLコピー」で盤面を共有できます。「画像コピー」が使えない場合は「画像保存」をお使いください。</p>
       </div>
     </dialog>
-
-    <section id="collection-backup" aria-labelledby="backup-heading">
-      <h2 id="backup-heading">コレクションのバックアップ</h2>
-      <div class="backup-inner">
-        <p>2つの登録基準（ビット列・マス数）の記録が、<br>1つのファイルにまとめて保存されます。</p>
-        <div id="backup-actions" class="backup-buttons">
-          <button id="save-backup" type="button">
-            <span>ファイルへの<br>バックアップ</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M7 3h8l4 4v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM15 3v4h4" />
-              <path class="file-arrow" d="M12 9v8 M9.5 14.5L12 17l2.5-2.5" />
-            </svg>
-          </button>
-          <button id="load-backup" type="button">
-            <span>ファイルから<br>復元</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M7 3h8l4 4v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM15 3v4h4" />
-              <path class="file-arrow" d="M12 17V9 M9.5 11.5L12 9l2.5 2.5" />
-            </svg>
-          </button>
-        </div>
-        <input id="backup-file" type="file" accept=".json,.txt,application/json,text/plain" hidden>
-      </div>
-    </section>
 
     <dialog id="backup-dialog" aria-labelledby="backup-dialog-title" aria-describedby="backup-status">
       <h2 id="backup-dialog-title"></h2>
