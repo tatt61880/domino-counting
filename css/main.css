@@ -601,14 +601,7 @@ footer,
   text-align: left;
 }
 
-#backup-heading {
-  padding: 10px 12px;
-  margin: 0;
-  font-size: 1.2rem;
-  color: #000055;
-  background-color: #e8edff;
-}
-
+#backup-heading,
 #author-heading {
   display: flex;
   align-items: center;
