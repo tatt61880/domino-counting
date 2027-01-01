@@ -601,11 +601,22 @@ footer,
   text-align: left;
 }
 
-#backup-heading,
-#author-heading {
+#backup-heading {
   padding: 10px 12px;
   margin: 0;
   font-size: 1.2rem;
+  color: #000055;
+  background-color: #e8edff;
+}
+
+#author-heading {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 10px;
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.5;
   color: #000055;
   background-color: #e8edff;
 }
